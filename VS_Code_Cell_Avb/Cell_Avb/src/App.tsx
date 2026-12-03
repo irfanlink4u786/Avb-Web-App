@@ -1342,7 +1342,7 @@ async function fetchCellAvbFromSupabase(): Promise<SheetPayload> {
 // Fast October/November dashboard: read a pre-aggregated Supabase view,
 // rather than downloading and averaging tens of thousands of daily records.
 // Original fetch functions remain available as a compatibility fallback.
-async function fetchFastMonthCellAvb(month: "october" | "november"): Promise<SheetPayload> {
+async function fetchFastMonthCellAvb(month: "october" | "november" | "december"): Promise<SheetPayload> {
   const env = (import.meta as any).env || {};
   const base = String(env.VITE_SUPABASE_URL || "").replace(/\/$/, "");
   const key = String(env.VITE_SUPABASE_PUBLISHABLE_KEY || env.VITE_SUPABASE_ANON_KEY || "");
@@ -1364,8 +1364,8 @@ async function fetchFastMonthCellAvb(month: "october" | "november"): Promise<She
     sessionStorage.setItem("cell_avb_supabase_session", JSON.stringify(session));
   }
 
-  const monthStart = month === "october" ? "2026-10-01" : "2026-11-01";
-  const shortMonth = month === "october" ? "Oct" : "Nov";
+  const monthStart = month === "december" ? "2026-12-01" : month === "october" ? "2026-10-01" : "2026-11-01";
+  const shortMonth = month === "december" ? "Dec" : month === "october" ? "Oct" : "Nov";
   const headers = {
     apikey: key,
     Authorization: `Bearer ${session.access_token}`,
@@ -1420,7 +1420,7 @@ async function fetchFastMonthCellAvb(month: "october" | "november"): Promise<She
       }
       const daily = item.daily_ca && typeof item.daily_ca === "object" ? item.daily_ca : {};
       for (const [dayKey, rawValue] of Object.entries(daily)) {
-        const match = String(dayKey).match(/^(\d{1,2})-(Oct|Nov)$/);
+        const match = String(dayKey).match(/^(\d{1,2})-(Oct|Nov|Dec)$/);
         if (!match || match[2] !== shortMonth) continue;
         const day = Number(match[1]);
         const value = rawValue == null ? "" : Number(rawValue);
@@ -1541,7 +1541,7 @@ const NAV_ITEMS = [
   { id: "query", label: "Site Query", icon: Search },
 ] as const;
 
-type Month = "july" | "august" | "september" | "october" | "november";
+type Month = "july" | "august" | "september" | "october" | "november" | "december";
 type AppState = "loading" | "dashboard" | "error";
 type ViewMode = "crucial" | "home" | "month" | "prepost" | "fuel" | "electricity" | "battery" | "rms" | "wsd-recent";
 type PrePostSubView = "analysis" | "query";
@@ -6243,7 +6243,7 @@ function prefetchCellAvbTrends(month: string): Promise<CellAvbTrendPayload> {
 }
 function prefetchCellAvbOverall(month: string): void {
   if (cellAvbSummaryPromises.has(month)) return;
-  const start = month === "november" ? "2026-11-01" : "2026-10-01";
+  const start = month === "december" ? "2026-12-01" : month === "november" ? "2026-11-01" : "2026-10-01";
   const pending = cellAvbGet("cell_avb_overall_summary_fast",
     "month_start,site_count,valid_sites,overall_ca_pct,below_95,ca_95_98,ca_98_plus,latest_date",
     `&month_start=eq.${start}&limit=1`);
@@ -7851,7 +7851,7 @@ export default function App() {
   const [monthLastColumnIndex, setMonthLastColumnIndex] = useState(0);
   useEffect(() => {
     let cancelled = false;
-    const monthStart = selectedMonth === "november" ? "2026-11-01" : selectedMonth === "october" ? "2026-10-01" : null;
+    const monthStart = selectedMonth === "december" ? "2026-12-01" : selectedMonth === "november" ? "2026-11-01" : selectedMonth === "october" ? "2026-10-01" : null;
     setCellAvbLatestDataDate(null);
     if (!monthStart) return;
     cellAvbGet("cell_avb_overall_summary_fast", "latest_date", `&month_start=eq.${monthStart}&limit=1`)
@@ -8002,7 +8002,7 @@ export default function App() {
 
   const loadMonthData = async (month: Month, initialTab = "ca-below-95") => {
     // October-only mode: prevent requests to archived monthly workbooks.
-    if (month !== "october" && month !== "november") return loadMonthData("november");
+    if (month !== "october" && month !== "november" && month !== "december") return loadMonthData("november");
     // Every month must load strictly from its own workbook.
     // The sequence guard prevents an older request (for example August)
     // from finishing later and overwriting a newer September selection.
@@ -8033,7 +8033,7 @@ export default function App() {
     setMonthLastColumnIndex(0);
 
     try {
-      const cacheName = month === "november" ? "november-ca" : "october-ca";
+      const cacheName = `${month}-ca`;
       // Online-first: November must not require a pre-existing browser snapshot.
       // If the live request fails, retain offline operation when a valid cache exists.
       let payload: SheetPayload | null = null;
@@ -8044,6 +8044,7 @@ export default function App() {
           payload = await fetchFastMonthCellAvb(month);
         } catch (fastError) {
           console.warn("[Cell AVB] Optimized view unavailable; using original source", fastError);
+          if (month === "december") throw fastError;
           payload = month === "november"
             ? await fetchNovemberCellAvb()
             : await fetchCellAvbFromSupabase();
@@ -8067,7 +8068,7 @@ export default function App() {
       if (requestId !== monthLoadSeq.current) return;
       if (!payload?.rows?.length) {
         throw new Error(
-          `No ${month === "november" ? "November" : "October"} CA data available from Supabase or offline cache. ${liveError instanceof Error ? liveError.message : String(liveError || "")}`
+          `No ${month === "december" ? "December" : month === "november" ? "November" : "October"} CA data available from Supabase or offline cache. ${liveError instanceof Error ? liveError.message : String(liveError || "")}`
         );
       }
       console.info(`[Cell AVB] ${month}: ${payload.rows.length} sites ready in ${Math.round(performance.now() - loadStartedAt)}ms`);
@@ -8273,12 +8274,15 @@ export default function App() {
           <h1 className="text-5xl md:text-7xl font-extrabold text-white leading-tight mb-6 drop-shadow-lg">C1 & C6 <br /><span className="bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent">Cell Avb Analysis</span></h1>
           <motion.div variants={{ hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.15 } } }} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 mt-9">
 
+            <motion.button variants={{ hidden: { opacity: 0, y: 30 }, show: { opacity: 1, y: 0 } }} whileHover={{ scale: 1.03, boxShadow: "0 0 40px rgba(34, 211, 238, 0.35)" }} whileTap={{ scale: 0.98 }} onClick={() => loadMonthData("december")} className="group relative w-full min-h-[142px] px-6 py-7 rounded-2xl bg-gradient-to-br from-emerald-500/25 to-cyan-500/20 border border-emerald-400/50 hover:border-emerald-300 transition-all duration-300 shadow-xl overflow-hidden">
+              <div className="relative text-center"><span className="block text-xl sm:text-2xl font-extrabold tracking-tight text-white">December 2026</span><span className="text-emerald-200 text-sm">ACTIVE · Daily CA</span></div>
+            </motion.button>
             <motion.button variants={{ hidden: { opacity: 0, y: 30 }, show: { opacity: 1, y: 0 } }} whileHover={{ scale: 1.03, boxShadow: "0 0 40px rgba(34, 211, 238, 0.35)" }} whileTap={{ scale: 0.98 }} onClick={() => loadMonthData("november")} className="group relative w-full min-h-[142px] px-6 py-7 rounded-2xl bg-gradient-to-br from-emerald-500/25 to-cyan-500/20 border border-emerald-400/50 hover:border-emerald-300 transition-all duration-300 shadow-xl overflow-hidden">
-              <div className="relative text-center"><span className="block text-xl sm:text-2xl font-extrabold tracking-tight text-white">November 2026</span><span className="text-emerald-200 text-sm">ACTIVE · Daily CA</span></div>
+              <div className="relative text-center"><span className="block text-xl sm:text-2xl font-extrabold tracking-tight text-white">November 2026</span><span className="text-emerald-200 text-sm">CLOSED · Daily CA</span></div>
             </motion.button>
             
-            <motion.button variants={{ hidden: { opacity: 0, y: 30 }, show: { opacity: 1, y: 0 } }} whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }} onClick={() => loadMonthData("november", "platinum-plus")} className="group relative w-full min-h-[142px] px-6 py-7 rounded-2xl bg-gradient-to-br from-violet-600/30 to-indigo-700/20 border border-violet-400/60 hover:border-violet-300 shadow-xl transition-all">
-              <div className="relative text-center"><Crown className="mx-auto mb-2 h-7 w-7 text-violet-300" /><span className="block text-xl sm:text-2xl font-extrabold text-white">Platinum+</span><span className="text-violet-100 text-sm">November 2026 · C-1 & C-6</span></div>
+            <motion.button variants={{ hidden: { opacity: 0, y: 30 }, show: { opacity: 1, y: 0 } }} whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }} onClick={() => loadMonthData("december", "platinum-plus")} className="group relative w-full min-h-[142px] px-6 py-7 rounded-2xl bg-gradient-to-br from-violet-600/30 to-indigo-700/20 border border-violet-400/60 hover:border-violet-300 shadow-xl transition-all">
+              <div className="relative text-center"><Crown className="mx-auto mb-2 h-7 w-7 text-violet-300" /><span className="block text-xl sm:text-2xl font-extrabold text-white">Platinum+</span><span className="text-violet-100 text-sm">December 2026 · C-1 & C-6</span></div>
             </motion.button>
             <motion.button whileHover={{ scale: 1.03 }} onClick={() => setViewMode("crucial")} className="group relative w-full min-h-[142px] px-6 py-7 rounded-2xl bg-gradient-to-br from-red-600/30 to-rose-700/20 border border-red-400/60 shadow-xl"><AlertTriangle className="mx-auto mb-2 h-7 w-7 text-red-300"/><span className="block text-xl font-extrabold text-white">Crucial Below Base</span><span className="text-red-100 text-sm">7 consecutive days · C1 & C6</span></motion.button>
             <motion.button variants={{ hidden: { opacity: 0, y: 30 }, show: { opacity: 1, y: 0 } }} whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }} onClick={() => setViewMode("battery")} className="group relative w-full min-h-[142px] px-6 py-7 rounded-2xl bg-gradient-to-br from-amber-600/30 to-yellow-700/20 border border-amber-400/60 hover:border-amber-300 shadow-xl transition-all">
@@ -8426,8 +8430,8 @@ export default function App() {
           ? "August 2026"
           : selectedMonth === "september"
             ? "September 2026"
-            : selectedMonth === "november" ? "November 2026" : "October 2026";
-  const isLive = selectedMonth === "november";
+            : selectedMonth === "december" ? "December 2026" : selectedMonth === "november" ? "November 2026" : "October 2026";
+  const isLive = selectedMonth === "december";
 
   return (
     <div className="light-app min-h-screen bg-[#eef0f3] text-slate-900 flex">
