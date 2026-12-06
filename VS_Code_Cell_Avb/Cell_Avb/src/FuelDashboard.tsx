@@ -2429,7 +2429,7 @@ export default function FuelDashboard(props: BackendFuelProps) {
       return year === "2026" && (month.includes("nov") || date.includes("-nov") || month.includes("dec") || date.includes("-dec"));
     };
     const rows = liveLoaded
-      ? [...old.filter(r => !isNovember2026(r)), ...liveRows]
+      ? [...old.filter(r => !isLive2026(r)), ...liveRows]
       : old;
     return { headers: props.data?.headers || Object.keys(rows[0] || {}), rows } as SheetPayload;
   }, [props.data, liveRows,liveLoaded]);
