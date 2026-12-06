@@ -415,7 +415,7 @@ function MonthlyFuelQueryPage({ payload, ownership, fuelRows, region }: { payloa
   const exported = summary.map(r=>({"Site ID":r.siteId,"Grid":r.grid,"Year":r.year,"Month":r.month,"Fuel Filled (L)":r.filled}));
   return <div className="space-y-4">
     <section className="rounded-xl border border-emerald-200 bg-white p-5 shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-black text-emerald-950">Fuel History Query</h2><p className="text-xs text-slate-600">Source: Monthly Fuel History · site-wise monthly refueling totals (2025 & 2026)</p></div>{historyMode==="monthly"&&<ExportButtonComponent data={exported} filename="Monthly_Fuel_Query" label="Export Results" format="excel" variant="success"/>}</div>
+      <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-black text-emerald-950">Fuel History Query</h2><p className="text-xs text-slate-600">Source: Monthly Fuel History · site-wise monthly refueling totals</p></div>{historyMode==="monthly"&&<ExportButtonComponent data={exported} filename="Monthly_Fuel_Query" label="Export Results" format="excel" variant="success"/>}</div>
       <div className="mt-3 flex gap-2">{(["monthly","daily"] as const).map(m=><button key={m} onClick={()=>setHistoryMode(m)} className={`rounded-lg px-4 py-2 font-bold ${historyMode===m?"bg-emerald-800 text-white":"border text-emerald-900"}`}>{m==="monthly"?"Monthly View":"Day-wise View"}</button>)}</div><div className="mt-4 grid gap-3 sm:grid-cols-4">
         <input className="rounded-lg border p-2" placeholder="Search Site ID" value={site} onChange={e=>setSite(e.target.value)}/>
         <select className="rounded-lg border p-2" value={grid} onChange={e=>setGrid(e.target.value)}><option value="__all">All Grids</option>{grids.map(g=><option key={g} value={g}>{g}</option>)}</select>
@@ -1244,8 +1244,8 @@ function FuelDashboardLegacy({ data, deviationData, tPrimeData, sheet1Data, mont
   const siteRows = useMemo(() => rows.filter(r => !r.siteId.toLowerCase().startsWith("mobile dg")), [rows]);
 
   const years = useMemo(() => Array.from(new Set(rows.map(r => r.year).filter(Boolean))).sort(), [rows]);
-  const currentYear = years.includes(2026) ? 2026 : (years[years.length - 1] || 2026);
-  const previousYear = years.includes(currentYear - 1) ? currentYear - 1 : (years[years.length - 2] || 2025);
+  const currentYear = years[years.length - 1] || new Date().getFullYear();
+  const previousYear = currentYear - 1;
 
   const latestMonthIndex = useMemo(() => {
     const indexes = rows.filter(r => r.year === currentYear).map(r => {
@@ -2094,7 +2094,7 @@ function FuelDashboardLegacy({ data, deviationData, tPrimeData, sheet1Data, mont
 
         {tab==="yoy" && <>
           <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="text-lg font-black">YoY & Worst Sites</h3><p className="text-xs text-slate-500">YTD high fuel, last two months ({lastTwoMonths.join(" + ")}), and persistent high consumers</p></div><ExportButtonComponent data={exportWorst} filename={`Fuel_Worst_Sites_${view}`} label="Export Worst Sites" format="excel" variant="danger"/></div><div className="mt-4"><input value={siteSearch} onChange={e=>setSiteSearch(e.target.value)} placeholder="Search Site ID / Grid" className="w-full max-w-md rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"/></div></div>
-          {[["2026 YTD Highest Fuel",worstYtd,"current"],[`Last Two Months · ${lastTwoMonths.join(" + ")}`,worstLastTwo,"lastTwo"],["Persistent High Fuel · Top-20 overlap",persistent,"current"]].map(([title,list,metric]:any)=><div key={title} className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden"><div className="border-b border-slate-200 p-4 font-black">{title}</div><div className="overflow-x-auto"><table className={tableClass}><thead className="bg-emerald-900 text-white"><tr>{["#","Site ID","Grid",`${previousYear} L`,`${currentYear} L`,"YoY Increase/(Reduction)",`Last 2M L`].map(h=><th key={h} className={th}>{h}</th>)}</tr></thead><tbody>{(list as any[]).filter(x=>!siteSearch.trim()||`${x.siteId} ${x.grid}`.toLowerCase().includes(siteSearch.toLowerCase())).map((x,i)=><tr key={`${title}-${x.siteId}`} className="border-b border-slate-200 even:bg-slate-50"><td className={td}>{i+1}</td><td className={td+" font-black text-blue-700"}>{x.siteId}</td><td className={td}>{x.grid}</td><td className={td}>{Math.round(x.previous).toLocaleString()}</td><td className={td+" font-black"}>{Math.round(x.current).toLocaleString()}</td><td className={`${td} font-black ${x.variance>0?"text-red-600":"text-emerald-700"}`}>{x.variance>0?"+":""}{Math.round(x.variance).toLocaleString()}</td><td className={td+" font-black"}>{Math.round(x.lastTwo).toLocaleString()}</td></tr>)}</tbody></table></div></div>)}
+          {[[`${currentYear} YTD Highest Fuel`,worstYtd,"current"],[`Last Two Months · ${lastTwoMonths.join(" + ")}`,worstLastTwo,"lastTwo"],["Persistent High Fuel · Top-20 overlap",persistent,"current"]].map(([title,list,metric]:any)=><div key={title} className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden"><div className="border-b border-slate-200 p-4 font-black">{title}</div><div className="overflow-x-auto"><table className={tableClass}><thead className="bg-emerald-900 text-white"><tr>{["#","Site ID","Grid",`${previousYear} L`,`${currentYear} L`,"YoY Increase/(Reduction)",`Last 2M L`].map(h=><th key={h} className={th}>{h}</th>)}</tr></thead><tbody>{(list as any[]).filter(x=>!siteSearch.trim()||`${x.siteId} ${x.grid}`.toLowerCase().includes(siteSearch.toLowerCase())).map((x,i)=><tr key={`${title}-${x.siteId}`} className="border-b border-slate-200 even:bg-slate-50"><td className={td}>{i+1}</td><td className={td+" font-black text-blue-700"}>{x.siteId}</td><td className={td}>{x.grid}</td><td className={td}>{Math.round(x.previous).toLocaleString()}</td><td className={td+" font-black"}>{Math.round(x.current).toLocaleString()}</td><td className={`${td} font-black ${x.variance>0?"text-red-600":"text-emerald-700"}`}>{x.variance>0?"+":""}{Math.round(x.variance).toLocaleString()}</td><td className={td+" font-black"}>{Math.round(x.lastTwo).toLocaleString()}</td></tr>)}</tbody></table></div></div>)}
         </>}
 
         {tab==="currentMonth" && <div className="flex flex-wrap gap-2">{(["summary","zero"] as const).map(p=><button key={p} onClick={()=>setMonthPanel(p)} className={`rounded-lg px-4 py-2 font-bold ${monthPanel===p?"bg-emerald-800 text-white":"bg-white border border-emerald-200 text-emerald-900"}`}>{p==="summary"?"Current Month Summary":"Zero Fuel Filled"}</button>)}</div>}
@@ -2359,7 +2359,7 @@ function BackendFuelDashboard({onBack, onAdvanced}:{onBack:()=>void;onAdvanced:(
   return <div className="min-h-screen bg-sky-50 p-4 text-slate-800 md:p-6">
     <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-black text-emerald-900">Fuel Management · {month}</h1><p className="text-xs text-slate-500">Live Supabase reporting views · calculations run in PostgreSQL</p></div><div className="flex flex-wrap gap-2"><button onClick={onBack} className="rounded-lg bg-slate-700 px-4 py-2 text-white">← Home</button><button onClick={onAdvanced} className="rounded-lg bg-emerald-800 px-4 py-2 text-white">Historical & Advanced Analysis</button></div></div>
     <div className={`${boxStyle} mb-4 flex flex-wrap gap-3`}>
-      <label className="text-sm font-semibold">Month <select className="ml-2 rounded border p-2" value={month} onChange={e=>setMonth(e.target.value)}>{Array.from({length:12},(_,i)=>12-i).map(n=><option key={n} value={`2026-${String(n).padStart(2,'0')}`}>{new Date(2026,n-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'})}</option>)}<option value="2025-11">November 2025</option><option value="2025-10">October 2025</option></select></label>
+      <label className="text-sm font-semibold">Month <select className="ml-2 rounded border p-2" value={month} onChange={e=>setMonth(e.target.value)}>{Array.from({length:36},(_,i)=>{const d=new Date(new Date().getFullYear(),new Date().getMonth()-i,1);const key=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;return <option key={key} value={key}>{d.toLocaleDateString('en-GB',{month:'long',year:'numeric'})}</option>})}</select></label>
       <label className="text-sm font-semibold">Region <select className="ml-2 rounded border p-2" value={region} onChange={e=>{setRegion(e.target.value);setGrid('all');}}><option value="overall">Overall</option><option value="C-1">C-1</option><option value="C-6">C-6</option></select></label>
       <label className="text-sm font-semibold">Grid <select className="ml-2 rounded border p-2" value={grid} onChange={e=>setGrid(e.target.value)}><option value="all">All Grids</option>{grids.map(g=><option key={g} value={g}>{g}</option>)}</select></label>
       <button onClick={()=>setRefresh(x=>x+1)} className="rounded-lg border border-emerald-600 px-4 py-2 text-sm font-bold text-emerald-800">Refresh live data</button>
@@ -2391,7 +2391,7 @@ export default function FuelDashboard(props: BackendFuelProps) {
         if (!base || !key) throw new Error("Supabase configuration unavailable");
         const events:any[]=[];
         for(let offset=0;;offset+=1000){
-          const params=new URLSearchParams({select:"site_id,grid,month_label,refueling_time,before_qty,filled_qty,fuel_year,fuel_month,source_row",fuel_year:"eq.2026",fuel_month:"gte.11",order:"fuel_month.asc,source_row.asc",limit:"1000",offset:String(offset)});
+          const params=new URLSearchParams({select:"site_id,grid,month_label,refueling_time,before_qty,filled_qty,fuel_year,fuel_month,source_row",or:"(fuel_year.gt.2026,and(fuel_year.eq.2026,fuel_month.gte.11))",order:"fuel_year.asc,fuel_month.asc,source_row.asc",limit:"1000",offset:String(offset)});
           const response=await fuelAuthenticatedFetch(base,key,`${base}/rest/v1/v_fuel_events?${params}`);
           if(!response.ok) throw new Error(`Supabase fuel events: HTTP ${response.status}`);
           const page=await response.json();events.push(...page);if(page.length<1000)break;
@@ -2419,17 +2419,17 @@ export default function FuelDashboard(props: BackendFuelProps) {
   const merged = useMemo<SheetPayload | null>(() => {
     const old = props.data?.rows || [];
     if (!old.length && !liveRows.length) return props.data ?? { sheetTitle: "Fuel History", tabTitle: "Fuel History", totalRows: 0, fetchedAt: new Date().toISOString(), headers: [], rows: [] } as SheetPayload;
-    // Supabase is authoritative for November and December 2026. Preserve every source event,
+    // Supabase is authoritative from November 2026 onward (historical cutover). Preserve every source event,
     // including legitimately repeated refuelings with identical quantities.
     // Never deduplicate live tickets by site/date/quantity.
-    const isLive2026 = (r: Record<string, any>) => {
-      const year = String(r["Year"] ?? r["year"] ?? "").trim();
+    const isLivePeriod = (r: Record<string, any>) => {
+      const year = Number(r["Year"] ?? r["year"]);
       const month = String(r["Month"] ?? r["Month_1"] ?? r["month"] ?? "").trim().toLowerCase();
       const date = String(r["Refueling Time"] ?? "").trim().toLowerCase();
-      return year === "2026" && (month.includes("nov") || date.includes("-nov") || month.includes("dec") || date.includes("-dec"));
+      return year > 2026 || (year === 2026 && (month.includes("nov") || date.includes("-nov") || month.includes("dec") || date.includes("-dec")));
     };
     const rows = liveLoaded
-      ? [...old.filter(r => !isLive2026(r)), ...liveRows]
+      ? [...old.filter(r => !isLivePeriod(r)), ...liveRows]
       : old;
     return { headers: props.data?.headers || Object.keys(rows[0] || {}), rows } as SheetPayload;
   }, [props.data, liveRows,liveLoaded]);
