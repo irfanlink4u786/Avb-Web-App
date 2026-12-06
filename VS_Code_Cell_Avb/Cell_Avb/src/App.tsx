@@ -6215,6 +6215,7 @@ type CellAvbTrendPayload = {
   lsRows: Array<Record<string, unknown>>;
 };
 const cellAvbTrendPromises = new Map<string, Promise<CellAvbTrendPayload>>();
+const cellAvbTrendFetchedAt = new Map<string, number>();
 const cellAvbSummaryPromises = new Map<string, Promise<unknown>>();
 async function cellAvbGet(table: string, select: string, extra = ""): Promise<Array<Record<string, unknown>>> {
   const env = import.meta.env;
@@ -6231,7 +6232,8 @@ async function cellAvbGet(table: string, select: string, extra = ""): Promise<Ar
 }
 function prefetchCellAvbTrends(month: string): Promise<CellAvbTrendPayload> {
   let pending = cellAvbTrendPromises.get(month);
-  if (!pending) {
+  if (!pending || Date.now() - (cellAvbTrendFetchedAt.get(month) || 0) >= 60000) {
+    cellAvbTrendFetchedAt.set(month, Date.now());
     pending = Promise.all([
       cellAvbGet("cell_avb_ca_rolling_daily_fast", "report_date,sub_region,ca_pct", "&order=report_date.desc&limit=100"),
       cellAvbGet("cell_avb_ls_rolling_daily_fast", "report_date,sub_region,avg_ls_hours", "&order=report_date.desc&limit=100")
@@ -6303,14 +6305,15 @@ function DailyRegionalCaLsChart({ rawData, sites, selectedMonth }: { rawData?: S
       } finally { if (!cancelled) setChartLoading(false); }
     };
     void load();
-    return () => { cancelled = true; };
+    const timer = window.setInterval(() => { if (document.visibilityState === "visible") void load(); }, 60000);
+    return () => { cancelled = true; window.clearInterval(timer); };
   }, [selectedMonth]);
   const hasCa = chartData.some(d => d.c1 !== null || d.c6 !== null);
   const hasLs = chartData.some(d => d.ls1 !== null || d.ls6 !== null);
   return <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
     <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
       <div><h3 className="text-xl font-bold text-slate-900">Daily Cell AVB vs Load Shedding — C-1 &amp; C-6</h3>
-        <p className="text-xs text-slate-500">Latest 30 available calendar days · October–November continuity · 98% target · LS shown only when available</p></div>
+        <p className="text-xs text-slate-500">Rolling 30 calendar days · Live Supabase CA & LS · 98% target · Missing LS shown as N/A</p></div>
       <div className="flex gap-2">{(["all", "C-1", "C-6"] as const).map(v => <button key={v} type="button" onClick={() => setRegion(v)} className={`rounded-lg px-3 py-2 text-sm font-semibold ${region === v ? "bg-emerald-700 text-white" : "bg-slate-100 text-slate-700"}`}>{v === "all" ? "Both" : v}</button>)}</div>
     </div>
     {chartLoading ? <p className="py-12 text-center text-sm text-slate-600">Loading rolling 30-day CA history…</p> : hasCa ? <>
