@@ -6254,19 +6254,63 @@ function prefetchCellAvbOverall(month: string): void {
   void pending.catch(() => cellAvbSummaryPromises.delete(month));
 }
 
-function GridDailyPerformance(){
- const [rows,setRows]=useState<Record<string,unknown>[]>([]),[error,setError]=useState(""),[region,setRegion]=useState("All"),[grid,setGrid]=useState("C6004"),[category,setCategory]=useState("Overall"),[from,setFrom]=useState("2026-11-01"),[to,setTo]=useState("");
- useEffect(()=>{let active=true;let busy=false;const load=async()=>{if(busy)return;busy=true;try{const data=await cellAvbGet("cell_avb_grid_daily_live","*","&category=eq."+encodeURIComponent(category)+"&report_date=gte.2026-11-01&order=report_date.desc,grid.asc&limit=1000");if(active){setRows(data);setError("");}}catch(e){if(active)setError("Data synchronization delayed. Retrying automatically.");console.error(e);}finally{busy=false;}};void load();const timer=window.setInterval(()=>{if(document.visibilityState==="visible")void load()},60000);return()=>{active=false;window.clearInterval(timer)}},[category]);
- const grids=[...new Set(rows.filter(r=>region==="All"||r.region===region).map(r=>String(r.grid)))].sort();
- const selected=grids.filter(g=>grid==="All"||grid===g);
- const dates=[...new Set(rows.map(r=>String(r.report_date)))].sort().filter(d=>(!from||d>=from)&&(!to||d<=to));
- const lookup=new Map(rows.map(r=>[String(r.grid)+"|"+String(r.report_date),r]));
- const value=(g:string,d:string,k:string)=>{const v=lookup.get(g+"|"+d)?.[k];return v==null?null:Number(v)};
- const colors=["#2563eb","#059669","#dc2626","#9333ea","#d97706","#0891b2","#be185d","#475569","#65a30d","#4338ca","#0f766e","#a16207"];
- const fmt=(v:number|null)=>v===null?"N/A":v.toFixed(2);
- const avg=(g:string,k:string)=>{const a=dates.map(d=>value(g,d,k)).filter((v):v is number=>v!==null);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null};
- const exportCsv=()=>{const lines=[["Grid","Date","CA (%)","LS (h)"],...selected.flatMap(g=>dates.map(d=>[g,d,fmt(value(g,d,"ca")),fmt(value(g,d,"ls"))]))];const url=URL.createObjectURL(new Blob([lines.map(x=>x.join(",")).join("\n")],{type:"text/csv"}));const a=document.createElement("a");a.href=url;a.download="grid-daily-performance.csv";a.click();URL.revokeObjectURL(url)};
- return <section className="space-y-5"><div className="rounded-xl bg-white p-5 border"><h3 className="text-xl font-black">Day wise Grid Performance</h3><p className="text-sm text-slate-500">Since 1-Nov-2026 · Live CA · Latest: {dates[dates.length-1]||"N/A"}</p><div className="grid grid-cols-2 lg:grid-cols-6 gap-3 mt-4 [&_label]:flex [&_label]:flex-col [&_label]:gap-1 [&_label]:text-xs [&_label]:font-bold [&_select]:rounded-lg [&_select]:border [&_select]:p-3 [&_input]:rounded-lg [&_input]:border [&_input]:p-3"><label>Region <select value={region} onChange={e=>{setRegion(e.target.value);setGrid("All")}}>{["All","C-1","C-6"].map(v=><option key={v}>{v}</option>)}</select></label><label>Grid <select value={grid} onChange={e=>setGrid(e.target.value)}>{["All",...grids].map(v=><option key={v}>{v}</option>)}</select></label><label>Category <select value={category} onChange={e=>{setRows([]);setCategory(e.target.value);setGrid("All")}}>{["Overall","Platinum+","PGS","SB","DG"].map(v=><option key={v}>{v}</option>)}</select></label><label>From <input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>To <input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label><button className="rounded bg-emerald-700 text-white px-4 py-2" onClick={exportCsv}>Export CSV (Excel)</button></div>{error&&<p className="text-red-700 mt-3">{error} · Showing last available data</p>}</div>{!rows.length&&!error&&<p>Loading grid data…</p>}{rows.length>0&&<div className="grid grid-cols-2 lg:grid-cols-4 gap-4">{[["Reporting grids",String(selected.length)],["Latest reporting date",dates[dates.length-1]||"N/A"],["Best daily CA",fmt(selected.map(g=>value(g,dates[dates.length-1],"ca")).filter((v):v is number=>v!==null).sort((a,b)=>b-a)[0]??null)+"%"],["Worst daily CA",fmt(selected.map(g=>value(g,dates[dates.length-1],"ca")).filter((v):v is number=>v!==null).sort((a,b)=>a-b)[0]??null)+"%"]].map(([label,val],i)=><div key={label} className={"rounded-xl p-5 text-white shadow-sm "+(["bg-slate-800","bg-cyan-800","bg-emerald-700","bg-rose-700"][i])}><div className="text-xs uppercase font-bold">{label}</div><div className="text-2xl font-black mt-2">{val}</div></div>)}</div>}{rows.length>0&&(["ca"] as ("ca"|"ls")[]).map(k=><div key={k} className="rounded-xl border bg-white p-5"><h3 className="font-black text-lg">{k==="ca"?"Daily Cell AVB (%)":"Daily Load Shedding (hours)"}</h3><div className="h-[360px]"><ResponsiveContainer width="100%" height="100%"><ComposedChart data={dates.map(d=>({date:d,...Object.fromEntries(selected.map(g=>[g,value(g,d,k)]))}))}><CartesianGrid strokeDasharray="3 3"/><XAxis dataKey="date" tickFormatter={d=>String(d).slice(5)}/><YAxis domain={k==="ca"?["auto",100]:[0,"auto"]}/><Tooltip/><Legend/>{selected.map((g,i)=><Line key={g} dataKey={g} stroke={colors[i%colors.length]} strokeWidth={2} dot={selected.length<=3} connectNulls={false}/>)}</ComposedChart></ResponsiveContainer></div><div className="overflow-x-auto"><table className="w-full text-sm text-center border-collapse"><thead className="bg-slate-800 text-white"><tr><th className="p-2">Grid</th><th className="p-2">Avg</th>{dates.map(d=><th key={d} className="p-3 whitespace-nowrap">{d.slice(5)}</th>)}</tr></thead><tbody>{selected.map(g=><tr key={g} className="border-b"><th className="p-3 sticky left-0 bg-white text-slate-900">{g}</th><td className="font-bold">{fmt(avg(g,k))}</td>{dates.map(d=>{const v=value(g,d,k);return <td key={d} className={"p-2 "+(v===null?"bg-slate-100":k==="ca"?(v>=98?"bg-emerald-100 text-emerald-900":v>=95?"bg-amber-100 text-amber-900":"bg-red-100 text-red-900"):"bg-blue-50")}>{fmt(v)}</td>})}</tr>)}</tbody></table></div></div>)}</section>
+// Session-scoped browser memory; refreshed from the authenticated API.
+const gridDailyMemory = new Map<string, { rows: Record<string, unknown>[]; at: number }>();
+function GridDailyPerformance({sites}: {sites: SiteData[]}) {
+ const [region,setRegion]=useState("All"),[grid,setGrid]=useState("C6004"),[categories,setCategories]=useState<string[]>([]),[from,setFrom]=useState("2026-11-01"),[to,setTo]=useState("");
+ const [rows,setRows]=useState<Record<string,unknown>[]>([]),[error,setError]=useState(""),[loading,setLoading]=useState(true),[synced,setSynced]=useState(0);
+ const options=Array.from(new Set(sites.map(s=>s.revenueCategory).filter(Boolean))).sort();
+ const grids=Array.from(new Set(sites.filter(s=>region==="All"||s.subRegion===region).map(s=>s.grid).filter(Boolean))).sort();
+ const filtered=sites.filter(s=>(region==="All"||s.subRegion===region)&&(grid==="All"||s.grid===grid)&&(!categories.length||categories.includes(s.revenueCategory)));
+ const siteKey=JSON.stringify(filtered.map(s=>s.siteName).sort());
+ useEffect(()=>{
+   let active=true,busy=false;
+   const ids: string[]=JSON.parse(siteKey);
+   const session=sessionStorage.getItem("cell_avb_supabase_session")||"";
+   const key=session+"|"+siteKey;
+   const cached=gridDailyMemory.get(key);
+   setRows(cached?.rows||[]);setSynced(cached?.at||0);setLoading(!cached);setError("");
+   const load=async()=>{
+     if(busy||!active)return;busy=true;
+     try {
+       const data: Record<string,unknown>[]=[];
+       for(let i=0;i<ids.length;i+=20){
+         const batch=ids.slice(i,i+20);
+         const filter="&site_id=in."+encodeURIComponent("("+batch.map(id=>'"'+id.replace(/"/g,'')+'"').join(",")+")")+"&report_date=gte.2026-11-01&order=site_id.asc,report_date.asc";
+         for(let offset=0;;offset+=1000){
+           const page=await cellAvbGet("cell_avb_site_daily_rolling","site_id,report_date,ca_pct",filter+"&limit=1000&offset="+offset);
+           data.push(...page);if(page.length<1000)break;
+         }
+         if(!active)return;
+       }
+       if(active){const at=Date.now();if(gridDailyMemory.size>=12)gridDailyMemory.clear();gridDailyMemory.set(key,{rows:data,at});setRows(data);setSynced(at);setError("");}
+     }catch(e){if(active)setError("Synchronization delayed. Last successful data retained.");console.error(e);}
+     finally{busy=false;if(active)setLoading(false);}
+   };
+   void load();const refresh=()=>{if(document.visibilityState==="visible")void load()};
+   const timer=window.setInterval(refresh,60000);window.addEventListener("focus",refresh);
+   return()=>{active=false;window.clearInterval(timer);window.removeEventListener("focus",refresh)};
+ },[siteKey]);
+ const dates=Array.from(new Set(rows.map(r=>String(r.report_date)))).filter(d=>d>=from&&(!to||d<=to)).sort().reverse();
+ const lookup=new Map(rows.map(r=>[String(r.site_id)+"|"+String(r.report_date),r.ca_pct]));
+ const value=(id:string,d:string):number|null=>{const v=lookup.get(id+"|"+d);return v==null||v===""||!Number.isFinite(Number(v))?null:Number(v)};
+ const mean=(values:(number|null)[])=>{const a=values.filter((v):v is number=>v!==null);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null};
+ const selected=Array.from(new Set(filtered.map(s=>s.grid))).sort();
+ const groups=new Map(selected.map(g=>[g,filtered.filter(s=>s.grid===g)]));
+ const gridValue=(g:string,d:string)=>mean((groups.get(g)||[]).map(s=>value(s.siteName,d)));
+ const fmt=(v:number|null)=>v===null?"—":v.toFixed(2);
+ const cell=(v:number|null)=>"p-2 whitespace-nowrap "+(v===null?"bg-slate-100":v>=98?"bg-emerald-100 text-emerald-900":v>=95?"bg-amber-100 text-amber-900":"bg-red-100 text-red-900");
+ const colors=["#2563eb","#059669","#dc2626","#9333ea","#d97706","#0891b2"];
+ const exportCsv=()=>{const lines=[["Site ID","Grid","Revenue Category","Average CA",...dates],...filtered.map(s=>[s.siteName,s.grid,s.revenueCategory,fmt(mean(dates.map(d=>value(s.siteName,d)))),...dates.map(d=>fmt(value(s.siteName,d)))])];const url=URL.createObjectURL(new Blob([lines.map(x=>x.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n")],{type:"text/csv"}));const a=document.createElement("a");a.href=url;a.download="site-daily-ca.csv";a.click();URL.revokeObjectURL(url)};
+ return <section className="space-y-5"><div className="rounded-xl bg-white p-5 border"><h3 className="text-xl font-black">Day wise Grid Performance</h3><p className="text-xs text-slate-600">{loading?"Loading site records…":error||("Last sync: "+(synced?new Date(synced).toLocaleString():"—"))}</p><div className="grid grid-cols-2 lg:grid-cols-6 gap-3 mt-4 [&_label]:text-xs [&_label]:font-bold [&_select]:block [&_select]:w-full [&_select]:border [&_select]:rounded [&_select]:p-2 [&_input]:border [&_input]:rounded">
+ <label>Region<select value={region} onChange={e=>{setRegion(e.target.value);setGrid("All")}}>{["All","C-1","C-6"].map(v=><option key={v}>{v}</option>)}</select></label>
+ <label>Grid<select value={grid} onChange={e=>setGrid(e.target.value)}>{Array.from(new Set(["All",grid,...grids])).map(v=><option key={v}>{v}</option>)}</select></label>
+ <details className="relative"><summary className="cursor-pointer border rounded p-2 text-sm font-bold">Revenue ({categories.length||"All"})</summary><div className="absolute z-20 bg-white border shadow-lg rounded p-3 min-w-[180px]"><button onClick={()=>setCategories(options)} className="text-blue-700 text-xs mr-3">Select all</button><button onClick={()=>setCategories([])} className="text-blue-700 text-xs">Clear</button>{options.map(c=><label key={c} className="flex gap-2 py-1"><input type="checkbox" checked={categories.includes(c)} onChange={e=>setCategories(old=>e.target.checked?[...old,c]:old.filter(x=>x!==c))}/>{c}</label>)}</div></details>
+ <label>From<input type="date" className="block w-full p-2" min="2026-11-01" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>To<input type="date" className="block w-full p-2" value={to} onChange={e=>setTo(e.target.value)}/></label><button className="rounded bg-emerald-700 text-white p-2" onClick={exportCsv}>Export CSV</button></div></div>
+ <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{[["Reporting grids",String(selected.filter(g=>dates.some(d=>gridValue(g,d)!==null)).length)],["Latest reporting date",dates[0]||"—"],["Selected sites",String(filtered.length)],["Average CA",fmt(mean(selected.flatMap(g=>dates.map(d=>gridValue(g,d)))))+"%"]].map(([label,val])=><div key={label} className="rounded-xl bg-slate-800 text-white p-4"><div className="text-xs uppercase">{label}</div><div className="text-2xl font-black">{val}</div></div>)}</div>
+ <div className="rounded-xl border bg-white p-5"><h3 className="font-black text-lg">Daily Cell AVB (%)</h3><p className="text-xs text-slate-500">Arithmetic mean of reporting sites</p><div className="h-[320px]"><ResponsiveContainer width="100%" height="100%"><ComposedChart data={[...dates].reverse().map(d=>({date:d,...Object.fromEntries(selected.map(g=>[g,gridValue(g,d)]))}))}><CartesianGrid strokeDasharray="3 3"/><XAxis dataKey="date" tickFormatter={d=>String(d).slice(5)}/><YAxis domain={["auto",100]}/><Tooltip/><Legend/>{selected.map((g,i)=><Line key={g} dataKey={g} stroke={colors[i%colors.length]} strokeWidth={2} connectNulls={false}/>)}</ComposedChart></ResponsiveContainer></div>
+ <div className="overflow-x-auto"><table className="w-full text-sm text-center"><thead className="bg-slate-800 text-white"><tr><th className="sticky left-0 bg-slate-800 p-2">Grid</th><th>Avg CA</th>{dates.map(d=><th key={d} className="p-2 whitespace-nowrap">{d.slice(5)}</th>)}</tr></thead><tbody>{selected.map(g=><tr key={g}><th className="sticky left-0 bg-white p-2">{g}</th><td>{fmt(mean(dates.map(d=>gridValue(g,d))))}</td>{dates.map(d=><td key={d} className={cell(gridValue(g,d))}>{fmt(gridValue(g,d))}</td>)}</tr>)}</tbody></table></div></div>
+ <div className="rounded-xl border bg-white p-5"><h3 className="font-black text-lg mb-3">Site-wise Daily Cell Availability</h3><div className="overflow-auto max-h-[650px]"><table className="text-sm text-center border-separate border-spacing-0 w-full"><thead className="sticky top-0 z-10 bg-slate-800 text-white"><tr><th className="sticky left-0 bg-slate-800 p-2">Site ID</th><th className="p-2">Grid</th><th className="p-2">Revenue</th><th className="p-2">Avg CA</th>{dates.map(d=><th key={d} className="p-2 whitespace-nowrap">{d.slice(5)}</th>)}</tr></thead><tbody>{filtered.map(s=><tr key={s.siteName}><th className="sticky left-0 bg-white p-2 border-b">{s.siteName}</th><td className="p-2">{s.grid}</td><td className="p-2 whitespace-nowrap">{s.revenueCategory}</td><td className="font-bold">{fmt(mean(dates.map(d=>value(s.siteName,d))))}</td>{dates.map(d=><td key={d} className={cell(value(s.siteName,d))}>{fmt(value(s.siteName,d))}</td>)}</tr>)}</tbody></table></div></div></section>;
 }
 
 function DailyRegionalCaLsChart({ rawData, sites, selectedMonth }: { rawData?: SheetPayload | null; sites: SiteData[]; selectedMonth: string }) {
@@ -8534,7 +8578,7 @@ export default function App() {
                 {activeTab === "ca-below-95" && <CategoryPage sites={sites} title="CA Below 95%" description="C-1 & C-6 sites with valid monthly Cell Availability below 95%" threshold={95} filterFn={(site) => Number(site.currentAvb) > 0 && Number(site.currentAvb) < 95} lastUpdatedDate={monthLastUpdated} lastColumnIndex={monthLastColumnIndex} />}
                 {activeTab === "ca-95-to-98" && <CategoryPage sites={sites} title="CA 95% to Below 98%" description="C-1 & C-6 sites with valid monthly Cell Availability from 95% to below 98%" threshold={98} filterFn={(site) => Number(site.currentAvb) >= 95 && Number(site.currentAvb) < 98} lastUpdatedDate={monthLastUpdated} lastColumnIndex={monthLastColumnIndex} />}
                 {activeTab === "ca-98-plus" && <CategoryPage sites={sites} title="CA 98% and Above" description="C-1 & C-6 sites with valid monthly Cell Availability of at least 98%" threshold={98} filterFn={(site) => Number(site.currentAvb) >= 98 && Number.isFinite(Number(site.currentAvb))} lastUpdatedDate={monthLastUpdated} lastColumnIndex={monthLastColumnIndex} />}
-                {activeTab === "grid-daily" && <GridDailyPerformance />}
+                {activeTab === "grid-daily" && <GridDailyPerformance sites={sites} />}
                 {activeTab === "grid-performance" && <div className="grid-vibrant"><GridPerformanceScorecard rawData={monthData} lastUpdatedDate={monthLastUpdated} /></div>}
                 {activeTab === "3-basics-kpis" && <div className="basics-vibrant"><ThreeBasicsKpiPage kpiData={month3Basics} sites={sites} lastUpdatedDate={monthLastUpdated} /></div>}
                 {activeTab === "employees" && <><SectionBanner icon={<Users className="w-6 h-6 text-indigo-400" />} title="Employee Performance Analysis" subtitle={`${sites.filter((s) => s.currentAvb > 0).length} active sites`} gradient="from-indigo-500/10 to-purple-500/10 border-indigo-500/20" /><div className="employee-performance-light"><style>{`
