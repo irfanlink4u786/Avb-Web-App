@@ -6257,7 +6257,7 @@ function prefetchCellAvbOverall(month: string): void {
 // Session-scoped browser memory; refreshed from the authenticated API.
 const gridDailyMemory = new Map<string, { rows: Record<string, unknown>[]; at: number }>();
 function GridDailyPerformance({sites}: {sites: SiteData[]}) {
- const [region,setRegion]=useState("All"),[grid,setGrid]=useState("C6004"),[categories,setCategories]=useState<string[]>([]),[from,setFrom]=useState("2026-11-01"),[to,setTo]=useState("");
+ const [region,setRegion]=useState("All"),[grid,setGrid]=useState("C6004"),[categories,setCategories]=useState<string[]>([]),[from,setFrom]=useState("2026-12-01"),[to,setTo]=useState("");
  const [rows,setRows]=useState<Record<string,unknown>[]>([]),[error,setError]=useState(""),[loading,setLoading]=useState(true),[synced,setSynced]=useState(0);
  const options=Array.from(new Set(sites.map(s=>s.revenueCategory).filter(Boolean))).sort();
  const grids=Array.from(new Set(sites.filter(s=>region==="All"||s.subRegion===region).map(s=>s.grid).filter(Boolean))).sort();
@@ -6276,7 +6276,7 @@ function GridDailyPerformance({sites}: {sites: SiteData[]}) {
        const data: Record<string,unknown>[]=[];
        for(let i=0;i<ids.length;i+=20){
          const batch=ids.slice(i,i+20);
-         const filter="&site_id=in."+encodeURIComponent("("+batch.map(id=>'"'+id.replace(/"/g,'')+'"').join(",")+")")+"&report_date=gte.2026-11-01&order=site_id.asc,report_date.asc";
+         const filter="&site_id=in."+encodeURIComponent("("+batch.map(id=>'"'+id.replace(/"/g,'')+'"').join(",")+")")+"&report_date=gte.2026-12-01&report_date=lt.2027-01-01&order=site_id.asc,report_date.asc";
          for(let offset=0;;offset+=1000){
            const page=await cellAvbGet("cell_avb_site_daily_rolling","site_id,report_date,ca_pct",filter+"&limit=1000&offset="+offset);
            data.push(...page);if(page.length<1000)break;
@@ -6291,7 +6291,7 @@ function GridDailyPerformance({sites}: {sites: SiteData[]}) {
    const timer=window.setInterval(refresh,60000);window.addEventListener("focus",refresh);
    return()=>{active=false;window.clearInterval(timer);window.removeEventListener("focus",refresh)};
  },[siteKey]);
- const dates=Array.from(new Set(rows.map(r=>String(r.report_date)))).filter(d=>d>=from&&(!to||d<=to)).sort().reverse();
+ const dates=Array.from(new Set(rows.map(r=>String(r.report_date)))).filter(d=>d>="2026-12-01"&&d<"2027-01-01"&&d>=from&&(!to||d<=to)).sort().reverse();
  const lookup=new Map(rows.map(r=>[String(r.site_id)+"|"+String(r.report_date),r.ca_pct]));
  const value=(id:string,d:string):number|null=>{const v=lookup.get(id+"|"+d);return v==null||v===""||!Number.isFinite(Number(v))?null:Number(v)};
  const mean=(values:(number|null)[])=>{const a=values.filter((v):v is number=>v!==null);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null};
@@ -6306,7 +6306,7 @@ function GridDailyPerformance({sites}: {sites: SiteData[]}) {
  <label>Region<select value={region} onChange={e=>{setRegion(e.target.value);setGrid("All")}}>{["All","C-1","C-6"].map(v=><option key={v}>{v}</option>)}</select></label>
  <label>Grid<select value={grid} onChange={e=>setGrid(e.target.value)}>{Array.from(new Set(["All",grid,...grids])).map(v=><option key={v}>{v}</option>)}</select></label>
  <details className="relative"><summary className="cursor-pointer border rounded p-2 text-sm font-bold">Revenue ({categories.length||"All"})</summary><div className="absolute z-20 bg-white border shadow-lg rounded p-3 min-w-[180px]"><button onClick={()=>setCategories(options)} className="text-blue-700 text-xs mr-3">Select all</button><button onClick={()=>setCategories([])} className="text-blue-700 text-xs">Clear</button>{options.map(c=><label key={c} className="flex gap-2 py-1"><input type="checkbox" checked={categories.includes(c)} onChange={e=>setCategories(old=>e.target.checked?[...old,c]:old.filter(x=>x!==c))}/>{c}</label>)}</div></details>
- <label>From<input type="date" className="block w-full p-2" min="2026-11-01" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>To<input type="date" className="block w-full p-2" value={to} onChange={e=>setTo(e.target.value)}/></label><button className="rounded bg-emerald-700 text-white p-2" onClick={exportCsv}>Export CSV</button></div></div>
+ <label>From<input type="date" className="block w-full p-2" min="2026-12-01" max="2026-12-31" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>To<input type="date" className="block w-full p-2" min="2026-12-01" max="2026-12-31" value={to} onChange={e=>setTo(e.target.value)}/></label><button className="rounded bg-emerald-700 text-white p-2" onClick={exportCsv}>Export CSV</button></div></div>
  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{[["Reporting grids",String(selected.filter(g=>dates.some(d=>gridValue(g,d)!==null)).length)],["Latest reporting date",dates[0]||"—"],["Selected sites",String(filtered.length)],["Average CA",fmt(mean(selected.flatMap(g=>dates.map(d=>gridValue(g,d)))))+"%"]].map(([label,val])=><div key={label} className="rounded-xl bg-slate-800 text-white p-4"><div className="text-xs uppercase">{label}</div><div className="text-2xl font-black">{val}</div></div>)}</div>
  <div className="rounded-xl border bg-white p-5"><h3 className="font-black text-lg">Daily Cell AVB (%)</h3><p className="text-xs text-slate-500">Arithmetic mean of reporting sites</p><div className="h-[320px]"><ResponsiveContainer width="100%" height="100%"><ComposedChart data={[...dates].reverse().map(d=>({date:d,...Object.fromEntries(selected.map(g=>[g,gridValue(g,d)]))}))}><CartesianGrid strokeDasharray="3 3"/><XAxis dataKey="date" tickFormatter={d=>String(d).slice(5)}/><YAxis domain={["auto",100]}/><Tooltip/><Legend/>{selected.map((g,i)=><Line key={g} dataKey={g} stroke={colors[i%colors.length]} strokeWidth={2} connectNulls={false}/>)}</ComposedChart></ResponsiveContainer></div>
  <div className="overflow-x-auto"><table className="w-full text-sm text-center"><thead className="bg-slate-800 text-white"><tr><th className="sticky left-0 bg-slate-800 p-2">Grid</th><th>Avg CA</th>{dates.map(d=><th key={d} className="p-2 whitespace-nowrap">{d.slice(5)}</th>)}</tr></thead><tbody>{selected.map(g=><tr key={g}><th className="sticky left-0 bg-white p-2">{g}</th><td>{fmt(mean(dates.map(d=>gridValue(g,d))))}</td>{dates.map(d=><td key={d} className={cell(gridValue(g,d))}>{fmt(gridValue(g,d))}</td>)}</tr>)}</tbody></table></div></div>
