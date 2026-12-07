@@ -6267,7 +6267,7 @@ function GridDailyPerformance({sites}: {sites: SiteData[]}) {
    let active=true,busy=false;
    const ids: string[]=JSON.parse(siteKey);
    const session=sessionStorage.getItem("cell_avb_supabase_session")||"";
-   const key=session+"|"+siteKey;
+   const key="dec-ca-v2|"+session+"|"+siteKey;
    const cached=gridDailyMemory.get(key);
    setRows(cached?.rows||[]);setSynced(cached?.at||0);setLoading(!cached);setError("");
    const load=async()=>{
@@ -6278,13 +6278,13 @@ function GridDailyPerformance({sites}: {sites: SiteData[]}) {
          const batch=ids.slice(i,i+20);
          const filter="&site_id=in."+encodeURIComponent("("+batch.map(id=>'"'+id.replace(/"/g,'')+'"').join(",")+")")+"&report_date=gte.2026-12-01&report_date=lt.2027-01-01&order=site_id.asc,report_date.asc";
          for(let offset=0;;offset+=1000){
-           const page=await cellAvbGet("cell_avb_site_daily_rolling","site_id,report_date,ca_pct",filter+"&limit=1000&offset="+offset);
+           const page=await cellAvbGet("ca_daily_nov_history","site_id,report_date,ca_pct",filter+"&limit=1000&offset="+offset);
            data.push(...page);if(page.length<1000)break;
          }
          if(!active)return;
        }
        if(active){const at=Date.now();if(gridDailyMemory.size>=12)gridDailyMemory.clear();gridDailyMemory.set(key,{rows:data,at});setRows(data);setSynced(at);setError("");}
-     }catch(e){if(active)setError("Synchronization delayed. Last successful data retained.");console.error(e);}
+     }catch(e){if(active)setError("CA sync failed: "+(e instanceof Error?e.message:"Network error")+(cached?" · Cached data available":""));console.error(e);}
      finally{busy=false;if(active)setLoading(false);}
    };
    void load();const refresh=()=>{if(document.visibilityState==="visible")void load()};
