@@ -1524,7 +1524,7 @@ async function fetchNovemberCellAvb(): Promise<SheetPayload> {
 // Month dashboard navigation
 const NAV_ITEMS = [
   { id: "overall", label: "Overall Summary", icon: LayoutDashboard },
-  { id: "grid-daily", label: "Day wise Grid Performance", icon: Activity },
+  { id: "grid-daily", label: "Grid Trend", icon: Activity },
   { id: "ssl-upgrade", label: "SSL Upgrade CA", icon: Crown },
   { id: "ca-below-95", label: "CA Below 95%", icon: TrendingDown },
   { id: "ca-95-to-98", label: "CA 95% to Below 98%", icon: Activity },
@@ -6304,7 +6304,7 @@ function GridDailyPerformance({sites}: {sites: SiteData[]}) {
  const cell=(v:number|null)=>"p-2 whitespace-nowrap "+(v===null?"bg-slate-100":v>=98?"bg-emerald-100 text-emerald-900":v>=95?"bg-amber-100 text-amber-900":"bg-red-100 text-red-900");
  const colors=["#2563eb","#059669","#dc2626","#9333ea","#d97706","#0891b2"];
  const exportCsv=()=>{const lines=[["Site ID","Grid","Revenue Category","Average CA",...dates],...rankedSites.map(s=>[s.siteName,s.grid,s.revenueCategory,fmt(mean(dates.map(d=>value(s.siteName,d)))),...dates.map(d=>fmt(value(s.siteName,d)))])];const url=URL.createObjectURL(new Blob([lines.map(x=>x.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n")],{type:"text/csv"}));const a=document.createElement("a");a.href=url;a.download="site-daily-ca.csv";a.click();URL.revokeObjectURL(url)};
- return <section className="space-y-5"><div className="rounded-xl bg-white p-5 border"><h3 className="text-xl font-black">Day wise Grid Performance</h3><p className="text-xs text-slate-600">{loading?"Loading site records…":error||("Last sync: "+(synced?new Date(synced).toLocaleString():"—"))}</p><div className="grid grid-cols-2 lg:grid-cols-7 gap-3 mt-4 [&_label]:text-xs [&_label]:font-bold [&_select]:block [&_select]:w-full [&_select]:border [&_select]:rounded [&_select]:p-2 [&_input]:border [&_input]:rounded">
+ return <section className="space-y-5"><div className="rounded-xl bg-white p-5 border"><h3 className="text-xl font-black">Grid Trend</h3><p className="text-xs text-slate-600">{loading?"Loading site records…":error||("Last sync: "+(synced?new Date(synced).toLocaleString():"—"))}</p><div className="grid grid-cols-2 lg:grid-cols-7 gap-3 mt-4 [&_label]:text-xs [&_label]:font-bold [&_select]:block [&_select]:w-full [&_select]:border [&_select]:rounded [&_select]:p-2 [&_input]:border [&_input]:rounded">
  <label>Region<select value={draft.region} onChange={e=>setDraft(old=>({...old,region:e.target.value,grid:"All"}))}>{["All","C-1","C-6"].map(v=><option key={v}>{v}</option>)}</select></label>
  <label>Grid<select value={draft.grid} onChange={e=>setDraft(old=>({...old,grid:e.target.value}))}>{Array.from(new Set(["All",draft.grid,...grids])).map(v=><option key={v}>{v}</option>)}</select></label>
  <details className="relative"><summary className="cursor-pointer border rounded p-2 text-sm font-bold">Revenue ({draft.categories.length||"All"})</summary><div className="absolute z-20 bg-white border shadow-lg rounded p-3 min-w-[180px]"><button onClick={()=>setDraft(old=>({...old,categories:options}))} className="text-blue-700 text-xs mr-3">Select all</button><button onClick={()=>setDraft(old=>({...old,categories:[]}))} className="text-blue-700 text-xs">Clear</button>{options.map(c=><label key={c} className="flex gap-2 py-1"><input type="checkbox" checked={draft.categories.includes(c)} onChange={e=>setDraft(old=>({...old,categories:e.target.checked?[...old.categories,c]:old.categories.filter(x=>x!==c)}))}/>{c}</label>)}</div></details>
@@ -8444,7 +8444,7 @@ export default function App() {
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
-                <span className="min-w-0 flex-1 text-left whitespace-normal break-words">{item.label}</span>
+                <span className="min-w-0 flex-1 !text-left whitespace-normal break-words" style={{textAlign:"left",margin:0,padding:0}}>{item.label}</span>
               </button>
             );
           })}
