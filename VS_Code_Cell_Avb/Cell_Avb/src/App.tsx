@@ -1524,12 +1524,12 @@ async function fetchNovemberCellAvb(): Promise<SheetPayload> {
 // Month dashboard navigation
 const NAV_ITEMS = [
   { id: "overall", label: "Overall Summary", icon: LayoutDashboard },
-  { id: "grid-daily", label: "Grid Day-wise Performance", icon: Activity },
+  { id: "grid-daily", label: "Day wise Grid Performance", icon: Activity },
   { id: "ssl-upgrade", label: "SSL Upgrade CA", icon: Crown },
   { id: "ca-below-95", label: "CA Below 95%", icon: TrendingDown },
   { id: "ca-95-to-98", label: "CA 95% to Below 98%", icon: Activity },
   { id: "ca-98-plus", label: "CA 98% and Above", icon: TrendingUp },
-  { id: "grid-performance", label: "Grid Performance", icon: Award },
+  { id: "grid-performance", label: "Grid Score", icon: Award },
   { id: "3-basics-kpis", label: "3 Basics KPIs", icon: Activity },
   { id: "employees", label: "Employees", icon: Users },
   { id: "platinum-plus", label: "Platinum+", icon: Crown },
@@ -6255,18 +6255,18 @@ function prefetchCellAvbOverall(month: string): void {
 }
 
 function GridDailyPerformance(){
- const [rows,setRows]=useState<Record<string,unknown>[]>([]),[error,setError]=useState(""),[region,setRegion]=useState("All"),[grid,setGrid]=useState("All"),[category,setCategory]=useState("Overall"),[from,setFrom]=useState(""),[to,setTo]=useState("");
- useEffect(()=>{let active=true;let busy=false;const load=async()=>{if(busy)return;busy=true;try{const data=await cellAvbGet("cell_avb_grid_daily_live","*","&category=eq."+encodeURIComponent(category)+"&order=report_date.asc,grid.asc&limit=1000");if(active){setRows(data);setError("");}}catch(e){if(active)setError("Data synchronization delayed. Retrying automatically.");console.error(e);}finally{busy=false;}};void load();const timer=window.setInterval(()=>{if(document.visibilityState==="visible")void load()},60000);return()=>{active=false;window.clearInterval(timer)}},[category]);
+ const [rows,setRows]=useState<Record<string,unknown>[]>([]),[error,setError]=useState(""),[region,setRegion]=useState("All"),[grid,setGrid]=useState("C6004"),[category,setCategory]=useState("Overall"),[from,setFrom]=useState("2026-11-01"),[to,setTo]=useState("");
+ useEffect(()=>{let active=true;let busy=false;const load=async()=>{if(busy)return;busy=true;try{const data=await cellAvbGet("cell_avb_grid_daily_live","*","&category=eq."+encodeURIComponent(category)+"&report_date=gte.2026-11-01&order=report_date.desc,grid.asc&limit=1000");if(active){setRows(data);setError("");}}catch(e){if(active)setError("Data synchronization delayed. Retrying automatically.");console.error(e);}finally{busy=false;}};void load();const timer=window.setInterval(()=>{if(document.visibilityState==="visible")void load()},60000);return()=>{active=false;window.clearInterval(timer)}},[category]);
  const grids=[...new Set(rows.filter(r=>region==="All"||r.region===region).map(r=>String(r.grid)))].sort();
  const selected=grids.filter(g=>grid==="All"||grid===g);
- const dates=[...new Set(rows.map(r=>String(r.report_date)))].sort().filter(d=>(!from||d>=from)&&(!to||d<=to)).slice(-30);
+ const dates=[...new Set(rows.map(r=>String(r.report_date)))].sort().filter(d=>(!from||d>=from)&&(!to||d<=to));
  const lookup=new Map(rows.map(r=>[String(r.grid)+"|"+String(r.report_date),r]));
  const value=(g:string,d:string,k:string)=>{const v=lookup.get(g+"|"+d)?.[k];return v==null?null:Number(v)};
  const colors=["#2563eb","#059669","#dc2626","#9333ea","#d97706","#0891b2","#be185d","#475569","#65a30d","#4338ca","#0f766e","#a16207"];
  const fmt=(v:number|null)=>v===null?"N/A":v.toFixed(2);
  const avg=(g:string,k:string)=>{const a=dates.map(d=>value(g,d,k)).filter((v):v is number=>v!==null);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null};
  const exportCsv=()=>{const lines=[["Grid","Date","CA (%)","LS (h)"],...selected.flatMap(g=>dates.map(d=>[g,d,fmt(value(g,d,"ca")),fmt(value(g,d,"ls"))]))];const url=URL.createObjectURL(new Blob([lines.map(x=>x.join(",")).join("\n")],{type:"text/csv"}));const a=document.createElement("a");a.href=url;a.download="grid-daily-performance.csv";a.click();URL.revokeObjectURL(url)};
- return <section className="space-y-5"><div className="rounded-xl bg-white p-5 border"><h3 className="text-xl font-black">Grid Day-wise Performance</h3><p className="text-sm text-slate-500">Rolling 30 days · Live CA & LS · Latest: {dates[dates.length-1]||"N/A"}</p><div className="grid grid-cols-2 lg:grid-cols-6 gap-3 mt-4 [&_label]:flex [&_label]:flex-col [&_label]:gap-1 [&_label]:text-xs [&_label]:font-bold [&_select]:rounded-lg [&_select]:border [&_select]:p-3 [&_input]:rounded-lg [&_input]:border [&_input]:p-3"><label>Region <select value={region} onChange={e=>{setRegion(e.target.value);setGrid("All")}}>{["All","C-1","C-6"].map(v=><option key={v}>{v}</option>)}</select></label><label>Grid <select value={grid} onChange={e=>setGrid(e.target.value)}>{["All",...grids].map(v=><option key={v}>{v}</option>)}</select></label><label>Category <select value={category} onChange={e=>{setRows([]);setCategory(e.target.value);setGrid("All")}}>{["Overall","Platinum+","PGS","SB","DG"].map(v=><option key={v}>{v}</option>)}</select></label><label>From <input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>To <input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label><button className="rounded bg-emerald-700 text-white px-4 py-2" onClick={exportCsv}>Export CSV (Excel)</button></div>{error&&<p className="text-red-700 mt-3">{error} · Showing last available data</p>}</div>{!rows.length&&!error&&<p>Loading grid data…</p>}{rows.length>0&&<div className="grid grid-cols-2 lg:grid-cols-4 gap-4">{[["Reporting grids",String(selected.length)],["Latest reporting date",dates[dates.length-1]||"N/A"],["Best daily CA",fmt(selected.map(g=>value(g,dates[dates.length-1],"ca")).filter((v):v is number=>v!==null).sort((a,b)=>b-a)[0]??null)+"%"],["Worst daily CA",fmt(selected.map(g=>value(g,dates[dates.length-1],"ca")).filter((v):v is number=>v!==null).sort((a,b)=>a-b)[0]??null)+"%"]].map(([label,val],i)=><div key={label} className={"rounded-xl p-5 text-white shadow-sm "+(["bg-slate-800","bg-cyan-800","bg-emerald-700","bg-rose-700"][i])}><div className="text-xs uppercase font-bold">{label}</div><div className="text-2xl font-black mt-2">{val}</div></div>)}</div>}{rows.length>0&&(["ca","ls"] as const).map(k=><div key={k} className="rounded-xl border bg-white p-5"><h3 className="font-black text-lg">{k==="ca"?"Daily Cell AVB (%)":"Daily Load Shedding (hours)"}</h3><div className="h-[360px]"><ResponsiveContainer width="100%" height="100%"><ComposedChart data={dates.map(d=>({date:d,...Object.fromEntries(selected.map(g=>[g,value(g,d,k)]))}))}><CartesianGrid strokeDasharray="3 3"/><XAxis dataKey="date" tickFormatter={d=>String(d).slice(5)}/><YAxis domain={k==="ca"?["auto",100]:[0,"auto"]}/><Tooltip/><Legend/>{selected.map((g,i)=><Line key={g} dataKey={g} stroke={colors[i%colors.length]} strokeWidth={2} dot={selected.length<=3} connectNulls={false}/>)}</ComposedChart></ResponsiveContainer></div><div className="overflow-x-auto"><table className="w-full text-sm text-center border-collapse"><thead className="bg-slate-800 text-white"><tr><th className="p-2">Grid</th><th className="p-2">Avg</th>{dates.map(d=><th key={d} className="p-3 whitespace-nowrap">{d.slice(5)}</th>)}</tr></thead><tbody>{selected.map(g=><tr key={g} className="border-b"><th className="p-3 sticky left-0 bg-white text-slate-900">{g}</th><td className="font-bold">{fmt(avg(g,k))}</td>{dates.map(d=>{const v=value(g,d,k);return <td key={d} className={"p-2 "+(v===null?"bg-slate-100":k==="ca"?(v>=98?"bg-emerald-100 text-emerald-900":v>=95?"bg-amber-100 text-amber-900":"bg-red-100 text-red-900"):"bg-blue-50")}>{fmt(v)}</td>})}</tr>)}</tbody></table></div></div>)}</section>
+ return <section className="space-y-5"><div className="rounded-xl bg-white p-5 border"><h3 className="text-xl font-black">Day wise Grid Performance</h3><p className="text-sm text-slate-500">Since 1-Nov-2026 · Live CA · Latest: {dates[dates.length-1]||"N/A"}</p><div className="grid grid-cols-2 lg:grid-cols-6 gap-3 mt-4 [&_label]:flex [&_label]:flex-col [&_label]:gap-1 [&_label]:text-xs [&_label]:font-bold [&_select]:rounded-lg [&_select]:border [&_select]:p-3 [&_input]:rounded-lg [&_input]:border [&_input]:p-3"><label>Region <select value={region} onChange={e=>{setRegion(e.target.value);setGrid("All")}}>{["All","C-1","C-6"].map(v=><option key={v}>{v}</option>)}</select></label><label>Grid <select value={grid} onChange={e=>setGrid(e.target.value)}>{["All",...grids].map(v=><option key={v}>{v}</option>)}</select></label><label>Category <select value={category} onChange={e=>{setRows([]);setCategory(e.target.value);setGrid("All")}}>{["Overall","Platinum+","PGS","SB","DG"].map(v=><option key={v}>{v}</option>)}</select></label><label>From <input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>To <input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label><button className="rounded bg-emerald-700 text-white px-4 py-2" onClick={exportCsv}>Export CSV (Excel)</button></div>{error&&<p className="text-red-700 mt-3">{error} · Showing last available data</p>}</div>{!rows.length&&!error&&<p>Loading grid data…</p>}{rows.length>0&&<div className="grid grid-cols-2 lg:grid-cols-4 gap-4">{[["Reporting grids",String(selected.length)],["Latest reporting date",dates[dates.length-1]||"N/A"],["Best daily CA",fmt(selected.map(g=>value(g,dates[dates.length-1],"ca")).filter((v):v is number=>v!==null).sort((a,b)=>b-a)[0]??null)+"%"],["Worst daily CA",fmt(selected.map(g=>value(g,dates[dates.length-1],"ca")).filter((v):v is number=>v!==null).sort((a,b)=>a-b)[0]??null)+"%"]].map(([label,val],i)=><div key={label} className={"rounded-xl p-5 text-white shadow-sm "+(["bg-slate-800","bg-cyan-800","bg-emerald-700","bg-rose-700"][i])}><div className="text-xs uppercase font-bold">{label}</div><div className="text-2xl font-black mt-2">{val}</div></div>)}</div>}{rows.length>0&&(["ca"] as ("ca"|"ls")[]).map(k=><div key={k} className="rounded-xl border bg-white p-5"><h3 className="font-black text-lg">{k==="ca"?"Daily Cell AVB (%)":"Daily Load Shedding (hours)"}</h3><div className="h-[360px]"><ResponsiveContainer width="100%" height="100%"><ComposedChart data={dates.map(d=>({date:d,...Object.fromEntries(selected.map(g=>[g,value(g,d,k)]))}))}><CartesianGrid strokeDasharray="3 3"/><XAxis dataKey="date" tickFormatter={d=>String(d).slice(5)}/><YAxis domain={k==="ca"?["auto",100]:[0,"auto"]}/><Tooltip/><Legend/>{selected.map((g,i)=><Line key={g} dataKey={g} stroke={colors[i%colors.length]} strokeWidth={2} dot={selected.length<=3} connectNulls={false}/>)}</ComposedChart></ResponsiveContainer></div><div className="overflow-x-auto"><table className="w-full text-sm text-center border-collapse"><thead className="bg-slate-800 text-white"><tr><th className="p-2">Grid</th><th className="p-2">Avg</th>{dates.map(d=><th key={d} className="p-3 whitespace-nowrap">{d.slice(5)}</th>)}</tr></thead><tbody>{selected.map(g=><tr key={g} className="border-b"><th className="p-3 sticky left-0 bg-white text-slate-900">{g}</th><td className="font-bold">{fmt(avg(g,k))}</td>{dates.map(d=>{const v=value(g,d,k);return <td key={d} className={"p-2 "+(v===null?"bg-slate-100":k==="ca"?(v>=98?"bg-emerald-100 text-emerald-900":v>=95?"bg-amber-100 text-amber-900":"bg-red-100 text-red-900"):"bg-blue-50")}>{fmt(v)}</td>})}</tr>)}</tbody></table></div></div>)}</section>
 }
 
 function DailyRegionalCaLsChart({ rawData, sites, selectedMonth }: { rawData?: SheetPayload | null; sites: SiteData[]; selectedMonth: string }) {
@@ -7882,7 +7882,7 @@ export default function App() {
 
   const [useMock, setUseMock] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<string>("ca-below-95");
+  const [activeTab, setActiveTab] = useState<string>("grid-performance");
   const [selectedRow, setSelectedRow] = useState<SiteData | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [prePostSidebarOpen, setPrePostSidebarOpen] = useState(false);
@@ -8020,7 +8020,7 @@ export default function App() {
     } as SheetPayload;
   };
 
-  const loadMonthData = async (month: Month, initialTab = "ca-below-95") => {
+  const loadMonthData = async (month: Month, initialTab = "grid-performance") => {
     // October-only mode: prevent requests to archived monthly workbooks.
     if (month !== "october" && month !== "november" && month !== "december") return loadMonthData("november");
     // Every month must load strictly from its own workbook.
@@ -8393,12 +8393,12 @@ export default function App() {
                   setPrePostSubView(item.id as PrePostSubView);
                   setPrePostSidebarOpen(false);
                 }}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-left whitespace-normal ${
                   isActive ? "bg-purple-500/15 text-purple-400 border border-purple-500/30" : "text-slate-400 hover:bg-slate-800 hover:text-slate-200 border border-transparent"
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
-                {item.label}
+                <span className="min-w-0 flex-1 text-left whitespace-normal break-words">{item.label}</span>
               </button>
             );
           })}
