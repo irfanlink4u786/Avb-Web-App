@@ -8195,12 +8195,14 @@ export default function App() {
     };
 
     // Load independently so an unavailable optional sheet never hides the rest.
-    const [history, deviation, monthly, ownership] = await Promise.all([
-      liveOrCached("Fuel History"),
-      liveOrCached("Deviation Fuel"),
-      liveOrCached("Monthly Fuel History"),
-      readAvbCache("october-ca").catch(() => null),
-    ]);
+    // Render the default reconciliation page before starting large historical downloads.
+    await new Promise<void>(resolve => window.setTimeout(resolve, 2500));
+    const history = await liveOrCached("Fuel History");
+    setFuelHistory(history);
+    const deviation = await liveOrCached("Deviation Fuel");
+    setFuelDeviation(deviation);
+    const monthly = await liveOrCached("Monthly Fuel History");
+    const ownership = await readAvbCache("october-ca").catch(() => null);
     setFuelHistory(history);
     setFuelDeviation(deviation);
     setMonthlyFuelData(monthly);
