@@ -1191,7 +1191,7 @@ function TPrimePenaltyPage({fuelRows,primeData,deviationData}:{fuelRows:FuelRow[
 }
 
 function FuelDashboardLegacy({ data, deviationData, tPrimeData, sheet1Data, monthlyFuelData = null, onBack }: { data: SheetPayload | null; deviationData: SheetPayload | null; tPrimeData: SheetPayload | null; sheet1Data: SheetPayload | null; monthlyFuelData?: SheetPayload | null; onBack: () => void }) {
-  const [tab, setTab] = useState<FuelSubTab>("summary");
+  const [tab, setTab] = useState<FuelSubTab>("reconciliation");
   const [fuelMenuOpen, setFuelMenuOpen] = useState(false);
   const [expandedZoneLead,setExpandedZoneLead]=useState<string|null>(null);
   const [view, setView] = useState<FuelView>("overall");
