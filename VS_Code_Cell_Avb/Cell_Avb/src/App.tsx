@@ -5470,27 +5470,12 @@ function GridPerformanceScorecard({
   }
 
   return (
-    <div className="space-y-3">
-      <div className="rounded-xl border border-slate-300 bg-gradient-to-r from-slate-100 to-white px-4 py-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-[14px] leading-tight font-black text-slate-900">Grid Performance</h2>
-            <p className="mt-0.5 text-xs text-slate-600">
-              Plat+, PGS, SB & Operational DG · SB: 5 base + 2 stretch · C2006/C2009 excluded.
-            </p>
-          </div>
-          <div className="rounded-lg border border-slate-300 bg-slate-100 px-3 py-1 text-right">
-            <div className="text-[10px] uppercase tracking-wide text-slate-500">Maximum Score</div>
-            <div className="text-xl font-bold text-cyan-600">43.00</div>
-          </div>
-        </div>
-      </div>
-
+    <div className="space-y-2">
       {/* Employee filter - same pattern as Employee Performance tab */}
-      <div className="rounded-xl border border-slate-300 bg-white px-3 py-2">
+      <div className="rounded-xl border border-slate-300 bg-white px-2 py-1">
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="mr-1 text-xs font-medium text-slate-600">Employee Level:</span>
+            <span className="mr-1 text-xs font-bold text-slate-900">Grid Score / 43</span>
             {[
               { key: "zoneLead" as const, label: "Zone Lead" },
               { key: "msGtl" as const, label: "MS GTL" },
@@ -5510,7 +5495,7 @@ function GridPerformanceScorecard({
             ))}
           </div>
 
-          <div className="flex min-w-0 flex-1 items-center gap-3 lg:max-w-xl">
+          <div className="flex min-w-0 flex-1 items-center gap-3 lg:max-w-sm">
             <Users className="h-4 w-4 shrink-0 text-slate-500" />
             <select
               value={selectedEmployee}
@@ -5540,15 +5525,6 @@ function GridPerformanceScorecard({
           </div>
         </div>
 
-        <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-          <span>
-            Showing <span className="font-semibold text-slate-900">{filteredSourceSites.length}</span> sites
-            {selectedEmployee !== "all" && (
-              <> for <span className="font-semibold text-cyan-400">{selectedEmployee}</span></>
-            )}
-          </span>
-          
-        </div>
       </div>
 
       <div className="grid-score-kpi-color-grid grid grid-cols-2 gap-2 lg:grid-cols-4">
@@ -6420,7 +6396,7 @@ function formatCellAvbBannerDate(value?: string | null): string {
 
 function CellAvbBanner({ lastUpdatedDate, dataDate, compact = false }: { lastUpdatedDate?: string | null; dataDate?: string | null; compact?: boolean }) {
   return (
-      <section className={"relative isolate overflow-hidden rounded-2xl border border-cyan-400/40 bg-gradient-to-r from-[#052d40] via-[#075b70] to-[#1688a2] shadow-lg "+(compact?"min-h-[96px] px-4 py-2":"min-h-[205px] p-6 sm:p-8")} aria-label="Network Cell Availability banner">
+      <section className={"relative isolate overflow-hidden rounded-2xl border border-cyan-400/40 bg-gradient-to-r from-[#052d40] via-[#075b70] to-[#1688a2] shadow-lg "+(compact?"min-h-0 px-3 py-1":"min-h-[205px] p-6 sm:p-8")} aria-label="Network Cell Availability banner">
         <div className="pointer-events-none absolute inset-0" style={{background:"radial-gradient(ellipse at 83% 15%,rgba(185,241,255,.36),transparent 44%),linear-gradient(145deg,transparent 55%,rgba(0,18,44,.35))"}}/>
         <div className="pointer-events-none absolute bottom-0 right-0 h-full w-[44%] opacity-70" aria-hidden="true">
           <svg viewBox="0 0 500 240" preserveAspectRatio="xMidYMax meet" className="h-full w-full">
@@ -6436,7 +6412,7 @@ function CellAvbBanner({ lastUpdatedDate, dataDate, compact = false }: { lastUpd
           <div className="max-w-[74%]">
             <div className="flex items-center gap-3">
               <div className="rounded-xl border border-cyan-200/60 bg-cyan-400/15 p-3 text-cyan-100"><Radio className="h-7 w-7"/></div>
-              <div><h2 className="text-2xl font-black uppercase leading-tight tracking-tight text-white sm:text-4xl">NETWORK <span className="text-[#faff00]">CELL AVB</span></h2><div className="mt-1 inline-block rounded-md bg-emerald-700/90 px-3 py-1 text-sm font-extrabold tracking-wide text-white sm:text-base">CENTRAL C-1 &amp; C-6</div></div>
+              <div><h2 className={"font-black uppercase leading-tight tracking-tight text-white "+(compact?"text-xl":"text-2xl sm:text-4xl")}>NETWORK <span className="text-[#faff00]">CELL AVB</span></h2><div className="mt-1 inline-block rounded-md bg-emerald-700/90 px-3 py-1 text-sm font-extrabold tracking-wide text-white sm:text-base">CENTRAL C-1 &amp; C-6</div></div>
             </div>
             <div className={compact?"hidden":"mt-6 flex flex-wrap gap-x-6 gap-y-2 text-xs font-semibold text-cyan-50 sm:text-sm"}>
               <span className="flex items-center gap-2"><Activity className="h-4 w-4"/> Cell Availability</span>
@@ -6445,11 +6421,11 @@ function CellAvbBanner({ lastUpdatedDate, dataDate, compact = false }: { lastUpd
               <span className="flex items-center gap-2"><TrendingUp className="h-4 w-4"/> Performance Analytics</span>
             </div>
           </div>
-          <div className="rounded-xl border border-cyan-200/40 bg-[#04354b]/90 px-4 py-3 text-right shadow-lg">
+          <div className={"rounded-xl border border-cyan-200/40 bg-[#04354b]/90 text-right shadow-lg "+(compact?"px-2 py-1":"px-4 py-3")}>
             <div className="flex items-center justify-end gap-2 text-[10px] font-extrabold uppercase tracking-wide text-cyan-100"><CalendarDays className="h-4 w-4"/> Latest Cell AVB Data</div>
             <div className="mt-1 text-lg font-black text-[#fff200]">{dataDate ? formatCellAvbBannerDate(dataDate + "T12:00:00+05:00").split(",")[0] : "Awaiting data"}</div>
-            <div className="mt-2 text-[10px] font-semibold uppercase text-cyan-100">Report refreshed</div>
-            <div className="mt-1 text-xs font-bold text-white sm:text-sm">{formatCellAvbBannerDate(lastUpdatedDate)}</div>
+            <div className={compact?"hidden":"mt-2 text-[10px] font-semibold uppercase text-cyan-100"}>Report refreshed</div>
+            <div className={compact?"text-[10px] font-bold text-white":"mt-1 text-xs font-bold text-white sm:text-sm"}>{formatCellAvbBannerDate(lastUpdatedDate)}</div>
           </div>
         </div>
       </section>
