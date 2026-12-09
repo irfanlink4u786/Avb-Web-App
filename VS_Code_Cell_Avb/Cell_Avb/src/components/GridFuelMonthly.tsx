@@ -5,20 +5,21 @@ export default function GridFuelMonthly({ month }: { month: string }) {
   const [rows, setRows] = useState<FuelGrid[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
-  const date = useMemo(() => ({ october: 10, november: 11, september: 9, august: 8, july: 7 }[month.toLowerCase()] || 11), [month]);
+  const date = useMemo(() => (["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"].indexOf(month.trim().toLowerCase().slice(0,3)) + 1), [month]);
   useEffect(() => {
     const controller = new AbortController();
     async function load() {
-      setLoading(true); setError("");
+      setLoading(true); setError(""); setRows([]);
       try {
+        if (!date) throw new Error("Invalid selected fuel month");
         const env = (import.meta as any).env || {};
         const base = String(env.VITE_SUPABASE_URL || "").replace(/\/$/, "");
         const key = String(env.VITE_SUPABASE_PUBLISHABLE_KEY || env.VITE_SUPABASE_ANON_KEY || "");
         const raw = sessionStorage.getItem("cell_avb_supabase_session");
         const token = raw ? JSON.parse(raw)?.access_token : null;
         if (!base || !key || !token) throw new Error("Sign in to load fuel performance.");
-        const params = new URLSearchParams({ select: "grid,fueled_dgs,fuel_filled_liters,average_liters_per_dg,monthly_target_liters,target_utilization_pct,balance_liters", fuel_year: "eq.2026", fuel_month: "eq." + date, order: "grid.asc" });
-        const response = await fetch(base + "/rest/v1/cell_avb_grid_fuel_monthly?" + params, { headers: { apikey: key, Authorization: "Bearer " + token }, signal: controller.signal });
+        const params = new URLSearchParams({ select: "grid,fueled_dgs,fuel_filled_liters,average_liters_per_dg,monthly_target_liters,target_utilization_pct,balance_liters", fuel_year: "eq." + new Date().toLocaleString("en-GB", {year:"numeric",timeZone:"Asia/Karachi"}), fuel_month: "eq." + date, order: "grid.asc" });
+        const response = await fetch(base + "/rest/v1/cell_avb_grid_fuel_monthly?" + params, { headers: { apikey: key, Authorization: "Bearer " + token }, cache: "no-store", signal: controller.signal });
         if (!response.ok) throw new Error("Supabase fuel summary: HTTP " + response.status + " " + (await response.text()).slice(0,200));
         const data = await response.json();
         if (!controller.signal.aborted) setRows(data.filter((r: FuelGrid) => /^C(?:1|6)\d{3}$/.test(r.grid)));
@@ -29,7 +30,7 @@ export default function GridFuelMonthly({ month }: { month: string }) {
     return () => controller.abort();
   }, [date]);
   return <section className="rounded-xl border border-slate-200 bg-white p-5 mt-5 text-slate-900">
-    <h3 className="text-lg font-extrabold">Monthly DG Fuel Summary — {date === 11 ? "November" : date === 10 ? "October" : "Selected Month"} 2026</h3>
+    <h3 className="text-lg font-extrabold">Monthly DG Fuel Summary — {date ? new Date(2000,date-1,1).toLocaleString("en-GB",{month:"long"}) : "Invalid Month"} {new Date().toLocaleString("en-GB",{year:"numeric",timeZone:"Asia/Karachi"})}</h3>
     <p className="text-sm text-slate-600 mb-3">Grid-wise distinct fueled DG sites and actual fuel consumption</p>
     {loading ? <p>Loading grid fuel performance…</p> : error ? <p className="text-red-600">{error}</p> : rows.length === 0 ? <p>No grid fuel records available for this month.</p> : (
       <div className="overflow-x-auto">
