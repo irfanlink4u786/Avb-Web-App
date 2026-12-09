@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 
 type FuelGrid = { grid: string; fueled_dgs: number; fuel_filled_liters: number; average_liters_per_dg: number | null; monthly_target_liters: number; target_utilization_pct: number | null; balance_liters: number };
-export default function GridFuelMonthly({ month }: { month: string }) {
-  const [rows, setRows] = useState<FuelGrid[]>([]);
+export default function GridFuelMonthly({ month, region = "overall", grid = "__all" }: { month: string; region?: string; grid?: string }) {
+  const [allRows, setRows] = useState<FuelGrid[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const date = useMemo(() => (["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"].indexOf(month.trim().toLowerCase().slice(0,3)) + 1), [month]);
@@ -29,6 +29,7 @@ export default function GridFuelMonthly({ month }: { month: string }) {
     load();
     return () => controller.abort();
   }, [date]);
+  const rows = allRows.filter(r => (region === "overall" || r.grid.startsWith(region.replace("-",""))) && (grid === "__all" || r.grid === grid));
   const totalDG = rows.reduce((n,r)=>n+Number(r.fueled_dgs||0),0);
   const totalFuel = rows.reduce((n,r)=>n+Number(r.fuel_filled_liters||0),0);
   const average = totalDG ? totalFuel/totalDG : 0;
@@ -49,7 +50,7 @@ export default function GridFuelMonthly({ month }: { month: string }) {
               <td className="p-2">{Number(r.fuel_filled_liters).toFixed(2)}</td>
               <td className="p-2">{r.average_liters_per_dg == null ? "—" : Number(r.average_liters_per_dg).toFixed(2)}</td>
             </tr>)}
-          </tbody><tfoot>{["C1","C6","Grand Total"].map(region=>{const group=region==="Grand Total"?rows:rows.filter(r=>r.grid.startsWith(region));const dg=group.reduce((n,r)=>n+Number(r.fueled_dgs||0),0);const fuel=group.reduce((n,r)=>n+Number(r.fuel_filled_liters||0),0);return <tr key={region} className={region==="Grand Total"?"bg-emerald-900 text-white font-black":"bg-emerald-100 text-emerald-950 font-bold"}><td className="p-2">{region==="Grand Total"?region:region+" Total"}</td><td className="p-2">{dg}</td><td className="p-2">{fmt(fuel)}</td><td className="p-2">{dg?fmt(fuel/dg):"—"}</td></tr>})}</tfoot>
+          </tbody><tfoot>{(region==="overall"?["C1","C6","Grand Total"]:[region.replace("-",""),"Grand Total"]).map(region=>{const group=region==="Grand Total"?rows:rows.filter(r=>r.grid.startsWith(region));const dg=group.reduce((n,r)=>n+Number(r.fueled_dgs||0),0);const fuel=group.reduce((n,r)=>n+Number(r.fuel_filled_liters||0),0);return <tr key={region} className={region==="Grand Total"?"bg-emerald-900 text-white font-black":"bg-emerald-100 text-emerald-950 font-bold"}><td className="p-2">{region==="Grand Total"?region:region+" Total"}</td><td className="p-2">{dg}</td><td className="p-2">{fmt(fuel)}</td><td className="p-2">{dg?fmt(fuel/dg):"—"}</td></tr>})}</tfoot>
         </table>
       </div></div>
     )}
