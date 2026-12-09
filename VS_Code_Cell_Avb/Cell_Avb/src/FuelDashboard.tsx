@@ -1941,7 +1941,7 @@ function FuelDashboardLegacy({ data, deviationData, tPrimeData, sheet1Data, mont
             </div>
             <button type="button" onClick={exportActiveTab} disabled={tab==="pumpUplift"||tab==="weather"||tab==="dg"||tab==="alarmUpload"||tab==="powerDuration"||tab==="siteQuery"||tab==="fuelAvailability"||tab==="reconciliation"} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-black text-white hover:bg-emerald-800 flex items-center gap-2"><FileSpreadsheet className="h-4 w-4"/> Export This Tab</button>
             {tab!=="deviation" && tab!=="tprime" && tab!=="yesterday" && tab!=="weather" && tab!=="dg" && tab!=="alarmUpload" && tab!=="reconciliation" && <div className="flex flex-wrap gap-2">
-              {(["overall","C-1","C-6"] as FuelView[]).map(v => <button key={v} onClick={()=>setView(v)} className={`rounded-lg px-4 py-2 text-sm font-black ${view===v?"bg-[#006B3C] text-white":"bg-slate-200 text-slate-700"}`}>{v==="overall"?"Overall":v}</button>)}
+              {(["overall","C-1","C-6"] as FuelView[]).map(v => <button key={v} onClick={()=>{setView(v);setGridFilter("__all");}} className={`rounded-lg px-4 py-2 text-sm font-black ${view===v?"bg-[#006B3C] text-white":"bg-slate-200 text-slate-700"}`}>{v==="overall"?"Overall":v}</button>)}
               <select aria-label="Fuel month" value={fuelMonthFilter} onChange={e=>setFuelMonthFilter(e.target.value)} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-bold"><option value="__all">YTD (Jan–{FUEL_MONTH_ORDER[latestMonthIndex]})</option>{FUEL_MONTH_ORDER.slice(0,latestMonthIndex+1).map(m=><option key={m} value={m}>{m} · YoY</option>)}</select>
               <select value={gridFilter} onChange={e=>setGridFilter(e.target.value)} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-bold"><option value="__all">All Grids</option>{grids.map(g=><option key={g}>{g}</option>)}</select>
             </div>}
@@ -1974,7 +1974,7 @@ function FuelDashboardLegacy({ data, deviationData, tPrimeData, sheet1Data, mont
         {tab==="powerDuration" && <PowerDurationDashboard/>}
         {tab==="siteQuery" && <FuelSiteQuery key={fuelSeverityRevision}/>}
         {tab==="fuelAvailability" && <CurrentFuelAvailability key={fuelSeverityRevision}/>}
-        {tab==="reconciliation" && <FuelReconciliationDashboard key={fuelSeverityRevision}/>}
+        {tab==="reconciliation" && <FuelReconciliationDashboard key={fuelSeverityRevision} regionFilter={view}/>}
         {tab==="monthlyQuery" && <MonthlyFuelQueryPage key={fuelSeverityRevision} payload={monthlyFuelData} ownership={sheet1Data} fuelRows={rows} region={view} />}
         {tab==="deviation" && <FuelDeviationPage key={fuelSeverityRevision} payload={deviationData} region={view} onRegionChange={setView} />}
         {tab==="yesterday" && <YesterdayFuelPage key={fuelSeverityRevision} rows={rows} deviationData={deviationData} />}
@@ -2133,7 +2133,7 @@ function FuelDashboardLegacy({ data, deviationData, tPrimeData, sheet1Data, mont
             </div>
             {currentMonthName==="Oct" && <p className="mt-3 text-xs text-slate-500">*The 28,000 L allocation applies to the entire region. When a grid, region or owner is filtered, budget balance and utilization compare filtered fuel against that unchanged overall allocation; they are not a local budget balance. Budget balance is not physical tank stock.</p>}
           </div>
-          <GridFuelMonthly month={currentMonthName.toLowerCase()} />
+          <GridFuelMonthly month={currentMonthName.toLowerCase()} region={view} grid={gridFilter} />
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3"><div><h3 className="text-lg font-black text-[#075B39]">{currentMonthLabel} · Daily Fuel Trend</h3><p className="text-xs text-slate-500">Latest date first · gold gradient bars: fuel litres · amber line: unique fueled sites · values always visible</p></div><ExportButtonComponent data={[...currentMonthDaySummary].sort((a,b)=>b.day-a.day).map(x=>({Date:x.date,"Fuel (L)":Math.round(x.fuel),"Fill Events":x.fills,Sites:x.sites}))} filename={`Fuel_${currentMonthLabel}_Daywise`} label="Export Day-wise" format="excel" variant="success"/></div>
             <p className="mb-2 text-xs font-bold text-amber-800">Click any golden fuel bar to view its site-wise refueling details and hub severity.</p>
