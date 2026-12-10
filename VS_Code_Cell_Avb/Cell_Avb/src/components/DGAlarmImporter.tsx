@@ -1,3 +1,4 @@
+import {fuelAccessToken as fuelUploadAccessToken} from "../fuelAuth";
 import * as XLSX from "xlsx";
 import React, { useEffect, useState } from "react";
 
@@ -61,7 +62,10 @@ export default function DGAlarmImporter(){
    const invalid=rows.findIndex(row=>!row[0]||!/^C[16]\d{3}$/.test(row[1])||!/^2026-12-\d{2}$/.test(row[3])||!/^\d+(\.\d+)?$/.test(row[4])||!/^\d+(\.\d+)?$/.test(row[5]));
    if(invalid>=0)throw Error("Invalid December 2026 fuel data at Excel row "+(hidx+invalid+2)+". Site ID may be numeric or Mobile DG Van text; verify Grid, Date and fuel quantities.");
    if(!window.confirm("Replace all old December 2026 Fuel History records with " +rows.length+" fuel records (including Mobile DG Vans) from "+file.name+"? Other months remain unchanged.")){setFuelStatus("Cancelled. Existing data unchanged.");return;}
-   const response=await fetch(base+"/rest/v1/rpc/replace_dec_2026_fuel_history",{method:"POST",headers:{apikey:key,Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},body:JSON.stringify({p_rows:rows,p_filename:file.name})});
+   setFuelStatus("Uploading "+rows.length+" validated December tickets…");
+   const send=(token:string)=>fetch(base+"/rest/v1/rpc/replace_dec_2026_fuel_history",{method:"POST",headers:{apikey:key,Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({p_rows:rows,p_filename:file.name}),signal:AbortSignal.timeout(60000)});
+   let response:Response;
+   try{response=await send(await fuelUploadAccessToken(base,key));if(response.status===401)response=await send(await fuelUploadAccessToken(base,key,true));}catch(e){void refreshLatestFuelDate();throw Error("Upload response unavailable. Database may have committed the upload. Check latest refueling date before submitting again. "+String(e));}
    if(!response.ok)throw Error("Upload failed: "+(await response.text()).slice(0,400));
    const result=await response.json();setFuelStatus("Uploaded "+result.inserted+" December records; replaced "+result.replaced+" old December records. Other months unchanged.");
    void refreshLatestFuelDate();
