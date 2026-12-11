@@ -3726,6 +3726,7 @@ function SiteQuery({ sites, historyData = null, rawData = null, selectedMonth = 
   }, [chartData]);
 
   const decemberTrend = useMemo(() => chartData.filter(d => d.date.startsWith("2026-12-")).sort((a,b)=>b.date.localeCompare(a.date)), [chartData]);
+  const currentMonthCA = useMemo(() => { const month = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Karachi",year:"numeric",month:"2-digit"}).formatToParts(new Date()); const prefix=month.find(p=>p.type==="year")?.value+"-"+month.find(p=>p.type==="month")?.value; const days=chartData.filter(d=>d.date.startsWith(prefix)&&d.ca!=null&&Number.isFinite(d.ca)); return {average:days.length?days.reduce((sum,d)=>sum+(d.ca??0),0)/days.length:null,days:days.length,label:new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Karachi",month:"long",year:"numeric"}).format(new Date())}; },[chartData]);
   const dailyExport = useMemo(() => chartData.map(d => ({ Date: d.date, "AVB %": d.ca === null ? "" : d.ca.toFixed(2), "Load Shedding (hrs)": d.ls === null ? "" : d.ls.toFixed(2) })), [chartData]);
 
 
@@ -4437,18 +4438,19 @@ function SiteQuery({ sites, historyData = null, rawData = null, selectedMonth = 
               </div>
               {dailyExport.length > 0 && <ExportButton data={dailyExport} filename={`site_${selectedSite.siteName}_daily`} sheetName="Daily Data" label="Export Daily Data" />}
             </div>
-            <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+            <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-7">
               {[
                 { label: "30-Day Average CA", value: siteDailySummary.averageCA === null ? "N/A" : `${siteDailySummary.averageCA.toFixed(2)}%`, note: "Average of reporting days", color: "border-emerald-500" },
+                { label: "Current Month CA", value: currentMonthCA.average===null?"N/A":currentMonthCA.average.toFixed(2)+"%", note: currentMonthCA.label+" · "+currentMonthCA.days+" days", color: "border-emerald-600" },
                 { label: "Latest daily CA", value: siteDailySummary.latestCA?.ca === null || !siteDailySummary.latestCA ? "N/A" : `${siteDailySummary.latestCA.ca?.toFixed(2)}%`, note: siteDailySummary.latestCA?.date || "No reading", color: "border-sky-500" },
                 { label: "Days below 98%", value: String(siteDailySummary.below98), note: `${siteDailySummary.below95} days below 95%`, color: "border-red-500" },
                 { label: "Reporting days", value: String(siteDailySummary.reportingDays), note: "Actual CA readings", color: "border-emerald-500" },
                 { label: "30-Day Average LS", value: siteDailySummary.averageLS === null ? "N/A" : `${siteDailySummary.averageLS.toFixed(2)} h`, note: `${siteDailySummary.lsDays} daily LS readings`, color: "border-fuchsia-500" },
                 { label: "Latest Daily LS", value: siteDailySummary.latestLS?.ls === null || !siteDailySummary.latestLS ? "N/A" : `${siteDailySummary.latestLS.ls?.toFixed(2)} h`, note: siteDailySummary.latestLS?.date || "No reading", color: "border-fuchsia-500" },
-              ].map(item => <div key={item.label} className={`rounded-xl border border-slate-200 border-t-4 ${item.color} bg-white p-3 shadow-sm`}>
-                <p className="text-xs font-semibold text-slate-500">{item.label}</p>
-                <p className="mt-3 text-2xl font-extrabold text-slate-900">{item.value}</p>
-                <p className="mt-2 text-xs text-slate-500">{item.note}</p>
+              ].map(item => <div key={item.label} className={`rounded-xl border border-slate-200 border-t-4 ${item.color} bg-white p-3 shadow-sm`} style={item.label==="Current Month CA"?{background:"#047857",color:"#fff"}:undefined}>
+                <p className="text-xs font-semibold text-slate-500" style={item.label==="Current Month CA"?{color:"#fff"}:undefined}>{item.label}</p>
+                <p className="mt-3 text-2xl font-extrabold text-slate-900" style={item.label==="Current Month CA"?{color:"#fff"}:undefined}>{item.value}</p>
+                <p className="mt-2 text-xs text-slate-500" style={item.label==="Current Month CA"?{color:"#fff"}:undefined}>{item.note}</p>
               </div>)}
             </div>
             {liveSiteDailyError && <p className="mb-2 text-xs text-amber-700">Live Supabase history unavailable: {liveSiteDailyError}. Showing available local data.</p>}
