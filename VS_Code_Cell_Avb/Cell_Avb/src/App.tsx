@@ -4453,17 +4453,17 @@ function SiteQuery({ sites, historyData = null, rawData = null, selectedMonth = 
             </div>
             {liveSiteDailyError && <p className="mb-2 text-xs text-amber-700">Live Supabase history unavailable: {liveSiteDailyError}. Showing available local data.</p>}
             <p className="mb-3 text-xs text-slate-500">December 2026 · Latest date first · CA (%) and LS (hours) · Missing readings are not zero</p>
-            {decemberTrend.length ? <div className="h-[390px] w-full">
+            {decemberTrend.length ? <div className="h-[440px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={decemberTrend} margin={{ top: 24, right: 18, bottom: 18, left: 0 }}>
+                <ComposedChart data={decemberTrend} margin={{ top: 48, right: 28, bottom: 18, left: 12 }}>
                   <CartesianGrid stroke="#e2e8f0" strokeDasharray="4 4" />
-                  <XAxis dataKey="date" tick={{ fill: "#64748b", fontSize: 10 }} minTickGap={18} />
+                  <XAxis dataKey="date" interval={0} tick={{ fill: "#475569", fontSize: 10 }} tickFormatter={(v: string) => v.slice(8,10)+"-Dec"} />
                   <YAxis yAxisId="ca" domain={[90, 100]} tick={{ fill: "#64748b" }} tickFormatter={(v: number) => `${v}%`} />
                   <YAxis yAxisId="ls" orientation="right" domain={[0, (max: number) => Math.max(6, Math.ceil(max))]} tick={{ fill: "#64748b" }} tickFormatter={(v: number) => `${v}h`} />
                   <Tooltip contentStyle={{ background: "white", color: "#0f172a", border: "1px solid #cbd5e1" }} formatter={(v: any, name: any) => [v === null || v === undefined ? "N/A" : `${Number(v).toFixed(name === "Load Shedding" ? 2 : 2)}${name === "Load Shedding" ? " h" : "%"}`, name]} />
                   <Legend />
                   <Line yAxisId="ca" type="linear" dataKey="target" name="98% Target" stroke="#ea580c" strokeDasharray="6 4" strokeWidth={1.5} dot={false} isAnimationActive={false} />
-                  <Line yAxisId="ca" type="linear" dataKey="ca" name="Cell AVB" stroke="#059669" strokeWidth={3} connectNulls={false} isAnimationActive={false} dot={{ r: 3 }}  />
+                  <Line yAxisId="ca" type="monotone" dataKey="ca" name="Cell AVB" stroke="#059669" strokeWidth={3} connectNulls={false} isAnimationActive={false} dot={{ r: 3 }} label={{position:"top", angle:-90, offset:22, fontSize:10, fill:"#047857", formatter:(v: number)=>v==null?"":v.toFixed(2)+"%"}} />
                   <Line yAxisId="ls" type="monotone" dataKey="ls" name="Load Shedding" stroke="#ad42a1" strokeWidth={3} connectNulls={false} isAnimationActive={false} dot={{ r: 3 }}  />
                 </ComposedChart>
               </ResponsiveContainer>
