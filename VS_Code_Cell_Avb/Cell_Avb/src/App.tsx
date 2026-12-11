@@ -3725,6 +3725,7 @@ function SiteQuery({ sites, historyData = null, rawData = null, selectedMonth = 
     return { averageCA, latestCA, averageLS, latestLS, below98: caDays.filter(d => (d.ca ?? 100) < 98).length, below95: caDays.filter(d => (d.ca ?? 100) < 95).length, reportingDays: caDays.length, lsDays: lsDays.length };
   }, [chartData]);
 
+  const decemberTrend = useMemo(() => chartData.filter(d => d.date.startsWith("2026-12-")).sort((a,b)=>b.date.localeCompare(a.date)), [chartData]);
   const dailyExport = useMemo(() => chartData.map(d => ({ Date: d.date, "AVB %": d.ca === null ? "" : d.ca.toFixed(2), "Load Shedding (hrs)": d.ls === null ? "" : d.ls.toFixed(2) })), [chartData]);
 
 
@@ -4451,10 +4452,10 @@ function SiteQuery({ sites, historyData = null, rawData = null, selectedMonth = 
               </div>)}
             </div>
             {liveSiteDailyError && <p className="mb-2 text-xs text-amber-700">Live Supabase history unavailable: {liveSiteDailyError}. Showing available local data.</p>}
-            <p className="mb-3 text-xs text-slate-500">Rolling daily trend · CA (%) and LS (hours) · Missing readings are not zero</p>
-            {chartData.length ? <div className="h-[390px] w-full">
+            <p className="mb-3 text-xs text-slate-500">December 2026 · Latest date first · CA (%) and LS (hours) · Missing readings are not zero</p>
+            {decemberTrend.length ? <div className="h-[390px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={chartData} margin={{ top: 24, right: 18, bottom: 18, left: 0 }}>
+                <ComposedChart data={decemberTrend} margin={{ top: 24, right: 18, bottom: 18, left: 0 }}>
                   <CartesianGrid stroke="#e2e8f0" strokeDasharray="4 4" />
                   <XAxis dataKey="date" tick={{ fill: "#64748b", fontSize: 10 }} minTickGap={18} />
                   <YAxis yAxisId="ca" domain={[90, 100]} tick={{ fill: "#64748b" }} tickFormatter={(v: number) => `${v}%`} />
@@ -4466,7 +4467,7 @@ function SiteQuery({ sites, historyData = null, rawData = null, selectedMonth = 
                   <Line yAxisId="ls" type="monotone" dataKey="ls" name="Load Shedding" stroke="#ad42a1" strokeWidth={3} connectNulls={false} isAnimationActive={false} dot={{ r: 3 }}  />
                 </ComposedChart>
               </ResponsiveContainer>
-            </div> : <div className="p-12 text-center text-slate-500">No daily CA or LS data found for this site in the local cache. No cached records are available for this site.</div>}
+            </div> : <div className="p-12 text-center text-slate-500">No December CA or LS readings available for this site.</div>}
           </div>
           {technologyWiseAvb && <TechnologyWiseSection data={technologyWiseAvb} />}
           {historyData && <Year26HistoryTable data={year26History} siteName={selectedSite.siteName} />}
