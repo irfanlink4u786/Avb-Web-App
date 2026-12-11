@@ -3726,7 +3726,7 @@ function SiteQuery({ sites, historyData = null, rawData = null, selectedMonth = 
   }, [chartData]);
 
   const decemberTrend = useMemo(() => chartData.filter(d => d.date.startsWith("2026-12-")).sort((a,b)=>b.date.localeCompare(a.date)), [chartData]);
-  const currentMonthCA = useMemo(() => { const month = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Karachi",year:"numeric",month:"2-digit"}).formatToParts(new Date()); const prefix=month.find(p=>p.type==="year")?.value+"-"+month.find(p=>p.type==="month")?.value; const days=chartData.filter(d=>d.date.startsWith(prefix)&&d.ca!=null&&Number.isFinite(d.ca)); return {average:days.length?days.reduce((sum,d)=>sum+(d.ca??0),0)/days.length:null,days:days.length,label:new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Karachi",month:"long",year:"numeric"}).format(new Date())}; },[chartData]);
+  const currentMonthCA = useMemo(() => { const month = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Karachi",year:"numeric",month:"2-digit"}).formatToParts(new Date()); const prefix=month.find(p=>p.type==="year")?.value+"-"+month.find(p=>p.type==="month")?.value; const days=chartData.filter(d=>d.date.startsWith(prefix)&&d.ca!=null&&Number.isFinite(d.ca)); const lsDays=chartData.filter(d=>d.date.startsWith(prefix)&&d.ls!=null&&Number.isFinite(d.ls)); return {lsAverage:lsDays.length?lsDays.reduce((sum,d)=>sum+(d.ls??0),0)/lsDays.length:null,lsDays:lsDays.length,average:days.length?days.reduce((sum,d)=>sum+(d.ca??0),0)/days.length:null,days:days.length,label:new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Karachi",month:"long",year:"numeric"}).format(new Date())}; },[chartData]);
   const dailyExport = useMemo(() => chartData.map(d => ({ Date: d.date, "AVB %": d.ca === null ? "" : d.ca.toFixed(2), "Load Shedding (hrs)": d.ls === null ? "" : d.ls.toFixed(2) })), [chartData]);
 
 
@@ -4446,11 +4446,11 @@ function SiteQuery({ sites, historyData = null, rawData = null, selectedMonth = 
                 { label: "Days below 98%", value: String(siteDailySummary.below98), note: `${siteDailySummary.below95} days below 95%`, color: "border-red-500" },
                 { label: "Reporting days", value: String(siteDailySummary.reportingDays), note: "Actual CA readings", color: "border-emerald-500" },
                 { label: "30-Day Average LS", value: siteDailySummary.averageLS === null ? "N/A" : `${siteDailySummary.averageLS.toFixed(2)} h`, note: `${siteDailySummary.lsDays} daily LS readings`, color: "border-fuchsia-500" },
-                { label: "Latest Daily LS", value: siteDailySummary.latestLS?.ls === null || !siteDailySummary.latestLS ? "N/A" : `${siteDailySummary.latestLS.ls?.toFixed(2)} h`, note: siteDailySummary.latestLS?.date || "No reading", color: "border-fuchsia-500" },
-              ].map(item => <div key={item.label} className={`rounded-xl border border-slate-200 border-t-4 ${item.color} bg-white p-3 shadow-sm`} style={item.label==="Current Month CA"?{background:"#047857",color:"#fff"}:undefined}>
-                <p className="text-xs font-semibold text-slate-500" style={item.label==="Current Month CA"?{color:"#fff"}:undefined}>{item.label}</p>
-                <p className="mt-3 text-2xl font-extrabold text-slate-900" style={item.label==="Current Month CA"?{color:"#fff"}:undefined}>{item.value}</p>
-                <p className="mt-2 text-xs text-slate-500" style={item.label==="Current Month CA"?{color:"#fff"}:undefined}>{item.note}</p>
+                { label: "Current Month LS", value: currentMonthCA.lsAverage===null?"N/A":currentMonthCA.lsAverage.toFixed(2)+" h", note: currentMonthCA.label+" · "+currentMonthCA.lsDays+" readings", color: "border-fuchsia-500" },
+              ].map((item,index) => <div key={item.label} className="rounded-xl p-3 shadow-sm" style={{background:["#1d4ed8","#047857","#0e7490","#b91c1c","#4338ca","#7e22ce","#a16207"][index],color:"#fff"}}>
+                <p className="text-xs font-bold" style={{color:"#fff"}}>{item.label}</p>
+                <p className="mt-3 text-2xl font-extrabold" style={{color:"#fff"}}>{item.value}</p>
+                <p className="mt-2 text-xs font-medium" style={{color:"#fff"}}>{item.note}</p>
               </div>)}
             </div>
             {liveSiteDailyError && <p className="mb-2 text-xs text-amber-700">Live Supabase history unavailable: {liveSiteDailyError}. Showing available local data.</p>}
