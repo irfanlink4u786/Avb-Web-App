@@ -3740,7 +3740,7 @@ function SiteQuery({ sites, historyData = null, rawData = null, selectedMonth = 
     const techCards = [
       { tech: "2G", source: "TCH", value: data.g2 },
       { tech: "3G", source: "Cell_U", value: data.g3 },
-      { tech: "4G", source: "Cell_EU", value: data.g4 },
+      { tech: "4G", source: "Energy Saving", value: data.g4 },
     ];
 
     return (
@@ -3748,7 +3748,7 @@ function SiteQuery({ sites, historyData = null, rawData = null, selectedMonth = 
         <div className="flex items-start justify-between gap-3 flex-wrap mb-4">
           <div>
             <h3 className="text-white font-semibold text-sm">Technology-wise Cell AVB — {data.month}</h3>
-            <p className="text-xs text-slate-500 mt-1">{techError ? "Technology source unavailable: "+techError : "Source: Supabase monthly technology CA · TCH = 2G · Utran = 3G · Eutran = 4G"}</p>
+            <p className="text-xs text-slate-500 mt-1">{techError ? "Technology source unavailable: "+techError : "Source: Supabase monthly technology CA · TCH = 2G · Utran = 3G · Energy saving = 4G"}</p>
           </div>
           <span className="text-[10px] px-2 py-1 rounded bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">Telco Diagnostic View</span>
         </div>
@@ -3771,18 +3771,18 @@ function SiteQuery({ sites, historyData = null, rawData = null, selectedMonth = 
           <table className="w-full text-sm">
             <thead className="bg-slate-900/70">
               <tr>
-                <th className="text-left px-4 py-2.5 text-xs text-slate-400 font-medium">Technology Comparison</th>
-                <th className="text-center px-4 py-2.5 text-xs text-slate-400 font-medium">AVB Difference</th>
-                <th className="text-center px-4 py-2.5 text-xs text-slate-400 font-medium">Lower Technology</th>
+                <th className="text-left px-4 py-2.5 text-sm font-bold" style={{color:"#ffffff"}}>Technology Comparison</th>
+                <th className="text-center px-4 py-2.5 text-sm font-bold" style={{color:"#ffffff"}}>AVB Difference</th>
+                <th className="text-center px-4 py-2.5 text-sm font-bold" style={{color:"#ffffff"}}>Lower Technology</th>
               </tr>
             </thead>
             <tbody>
               {data.gaps.map((g) => (
                 <tr key={g.pair} className="border-t border-slate-700/60">
                   <td className="px-4 py-3 text-slate-200 font-medium">{g.pair}</td>
-                  <td className="px-4 py-3 text-center font-bold text-amber-300">{g.available ? `${g.gap.toFixed(2)} pp` : "—"}</td>
+                  <td className="px-4 py-3 text-center font-bold" style={{color:g.available?"#92400e":"#64748b"}}>{g.available ? `${g.gap.toFixed(2)} pp` : "—"}</td>
                   <td className="px-4 py-3 text-center">
-                    <span className={`text-xs px-2 py-1 rounded ${g.lower === "Equal" ? "bg-emerald-500/10 text-emerald-400" : g.available ? "bg-red-500/10 text-red-300" : "text-slate-600"}`}>
+                    <span className={`text-xs font-bold px-2 py-1 rounded ${g.lower === "Equal" ? "bg-emerald-500/10 text-emerald-800" : g.available ? "bg-red-500/10 text-red-800" : "text-slate-600"}`}>
                       {g.lower}
                     </span>
                   </td>
@@ -3791,7 +3791,7 @@ function SiteQuery({ sites, historyData = null, rawData = null, selectedMonth = 
             </tbody>
           </table>
         </div>
-        <p className="text-[11px] text-emerald-100/60 mt-3">Difference is shown in percentage points (pp). A comparatively lower RAT can be used as a quick indicator for technology-specific investigation.</p>
+        <p className="text-[11px] mt-3" style={{color:"#475569"}}>Difference is shown in percentage points (pp). A comparatively lower RAT can be used as a quick indicator for technology-specific investigation.</p>
       </div>
     );
   }
