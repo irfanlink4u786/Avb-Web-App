@@ -4451,8 +4451,21 @@ function SiteQuery({ sites, historyData = null, rawData = null, selectedMonth = 
               </div>)}
             </div>
             {liveSiteDailyError && <p className="mb-2 text-xs text-amber-700">Live Supabase history unavailable: {liveSiteDailyError}. Showing available local data.</p>}
-            <p className="mb-3 text-xs text-slate-500">Latest first · CA ≥98% green · CA below 98% red · LS in hours · N/A = missing reading</p>
-            {chartData.length ? <div className="w-full space-y-3">{Array.from({length:Math.ceil(chartData.length/10)},(_,i)=>[...chartData].sort((a,b)=>b.date.localeCompare(a.date)).slice(i*10,i*10+10)).map((days,i)=><div key={i} className="rounded-lg border border-slate-200 overflow-hidden"><div className="px-2 py-1 text-xs font-semibold text-slate-700 bg-slate-50">{i===0?"Latest dates":"Previous dates"} · {days[0].date} to {days[days.length-1].date}</div><table className="w-full table-fixed text-[9px] sm:text-xs"><thead><tr><th className="w-[12%] bg-slate-100 p-1 text-left">Metric</th>{days.map(d=><th key={d.date} className="bg-slate-100 p-1">{d.date.slice(5)}</th>)}</tr></thead><tbody><tr><th className="bg-white p-1 text-left">Cell AVB %</th>{days.map(d=><td key={d.date} className={"p-1 text-center font-semibold border "+(d.ca==null?"bg-slate-100 text-slate-500":d.ca>=98?"bg-emerald-100 text-emerald-800":"bg-red-100 text-red-800")}>{d.ca==null?"N/A":d.ca.toFixed(2)}</td>)}</tr><tr><th className="bg-white p-1 text-left">LS (h)</th>{days.map(d=><td key={d.date} className="p-1 text-center border bg-fuchsia-50 text-fuchsia-800">{d.ls==null?"N/A":d.ls.toFixed(2)}</td>)}</tr></tbody></table></div>)}
+            <p className="mb-3 text-xs text-slate-500">Rolling daily trend · CA (%) and LS (hours) · Missing readings are not zero</p>
+            {chartData.length ? <div className="h-[390px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <ComposedChart data={chartData} margin={{ top: 24, right: 18, bottom: 18, left: 0 }}>
+                  <CartesianGrid stroke="#e2e8f0" strokeDasharray="4 4" />
+                  <XAxis dataKey="date" tick={{ fill: "#64748b", fontSize: 10 }} minTickGap={18} />
+                  <YAxis yAxisId="ca" domain={[90, 100]} tick={{ fill: "#64748b" }} tickFormatter={(v: number) => `${v}%`} />
+                  <YAxis yAxisId="ls" orientation="right" domain={[0, (max: number) => Math.max(6, Math.ceil(max))]} tick={{ fill: "#64748b" }} tickFormatter={(v: number) => `${v}h`} />
+                  <Tooltip contentStyle={{ background: "white", color: "#0f172a", border: "1px solid #cbd5e1" }} formatter={(v: any, name: any) => [v === null || v === undefined ? "N/A" : `${Number(v).toFixed(name === "Load Shedding" ? 2 : 2)}${name === "Load Shedding" ? " h" : "%"}`, name]} />
+                  <Legend />
+                  <Line yAxisId="ca" type="linear" dataKey="target" name="98% Target" stroke="#ea580c" strokeDasharray="6 4" strokeWidth={1.5} dot={false} isAnimationActive={false} />
+                  <Line yAxisId="ca" type="linear" dataKey="ca" name="Cell AVB" stroke="#059669" strokeWidth={3} connectNulls={false} isAnimationActive={false} dot={{ r: 3 }}  />
+                  <Line yAxisId="ls" type="monotone" dataKey="ls" name="Load Shedding" stroke="#ad42a1" strokeWidth={3} connectNulls={false} isAnimationActive={false} dot={{ r: 3 }}  />
+                </ComposedChart>
+              </ResponsiveContainer>
             </div> : <div className="p-12 text-center text-slate-500">No daily CA or LS data found for this site in the local cache. No cached records are available for this site.</div>}
           </div>
           {technologyWiseAvb && <TechnologyWiseSection data={technologyWiseAvb} />}
