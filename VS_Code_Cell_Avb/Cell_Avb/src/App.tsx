@@ -3626,7 +3626,7 @@ function SiteQueryMasterMenu({children,onImported}:{children:React.ReactNode;onI
  return <><div className="flex gap-3 mb-4">{["analysis","master"].map(t=><button key={t} onClick={()=>setTab(t)} className={"rounded-lg px-4 py-2 font-bold "+(tab===t?"bg-emerald-700 text-white":"bg-slate-100 text-slate-800")}>{t==="analysis"?"Site Analysis":"Site Master"}</button>)}</div>{tab==="analysis"?children:<section className="rounded-xl bg-white text-slate-800 p-5 space-y-4"><h2 className="text-xl font-bold">Site Master Management · C1 & C6</h2>{!unlocked?<form onSubmit={e=>{e.preventDefault();if(pin==="!@%^ifi"){setUnlocked(true);setPin("");void run(async()=>{await read();});}else{setStatus("Incorrect upload password");setPin("");}}}><input type="password" value={pin} onChange={e=>setPin(e.target.value)} placeholder="Existing upload password" className="border rounded p-2"/><button className="ml-2 bg-emerald-700 text-white rounded p-2">Unlock</button></form>:<><div className="flex flex-wrap gap-4">{["Total Sites","Operational","Non-Operational","Non DG"].map(k=><div key={k} className="border rounded p-4"><div>{k}</div><strong className="text-2xl">{k==="Total Sites"?rows.length:rows.filter(r=>r["DG Status"]===k).length}</strong></div>)}</div><div className="flex gap-3"><button disabled={busy} onClick={download} className="bg-blue-700 text-white rounded p-3">Export Master</button><label className="bg-emerald-700 text-white rounded p-3">Import Master<input type="file" accept=".xlsx,.xls,.csv" disabled={busy} className="block" onChange={e=>{const f=e.target.files?.[0];if(f)void upload(f);e.target.value="";}}/></label></div><div className="overflow-auto max-h-96"><table className="w-full text-sm"><thead><tr>{["Site ID","Sub-Region","Grid","Revenue Category","DG Status"].map(k=><th key={k}>{k}</th>)}</tr></thead><tbody>{rows.map(r=><tr key={String(r["Site ID"])}>{["Site ID","Sub-Region","Grid","Revenue Category","DG Status"].map(k=><td key={k} className="p-2 border-b text-center">{String(r[k]??"")}</td>)}</tr>)}</tbody></table></div></> }<p role="status">{busy?"Working…":status}</p></section>}</>;
 }
 
-function SiteQuery({ sites, historyData = null, rawData = null }: { sites: SiteData[]; historyData?: SheetPayload | null; rawData?: SheetPayload | null }) {
+function SiteQuery({ sites, historyData = null, rawData = null, selectedMonth = "december" }: { sites: SiteData[]; historyData?: SheetPayload | null; rawData?: SheetPayload | null; selectedMonth?: string }) {
   const [search, setSearch] = useState("");
   const [selectedSite, setSelectedSite] = useState<SiteData | null>(null);
 
@@ -3730,227 +3730,10 @@ function SiteQuery({ sites, historyData = null, rawData = null }: { sites: SiteD
 
   // October technology-wise Cell AVB from Supabase CA.
   // TCH = 2G, Cell_U / U Cell = 3G, Cell_EU / EU Cell / LTE = 4G.
-  const technologyWiseAvb = useMemo(() => {
-    if (!selectedSite) return null;
-
-    const normalizeHeader = (value: any) =>
-      String(value ?? "")
-        .trim()
-        .toLowerCase()
-        .replace(/[’‘`]/g, "'")
-        .replace(/[^a-z0-9]+/g, "");
-
-    const parseTechValue = (value: any) => {
-      if (value === null || value === undefined || value === "") return 0;
-
-      const raw = String(value)
-        .replace(/%/g, "")
-        .replace(/,/g, "")
-        .trim();
-
-      const n = Number.parseFloat(raw);
-      if (!Number.isFinite(n) || n <= 0) return 0;
-
-      // Google Sheets can return percentages either as 92.68 or 0.9268.
-      return n > 0 && n <= 1 ? n * 100 : n;
-    };
-
-    const normalizeSiteId = (value: any) =>
-      String(value ?? "")
-        .trim()
-        .toLowerCase()
-        .replace(/\.0+$/, "");
-
-    const selectedId = normalizeSiteId(selectedSite.siteName);
-    const rows = (rawData?.rows || []) as Record<string, any>[];
-
-    // Find the selected site's original Sheet1 row.
-    const row =
-      rows.find((r) => {
-        for (const [key, value] of Object.entries(r)) {
-          const nk = normalizeHeader(key);
-
-          if (
-            [
-              "siteid",
-              "site",
-              "sitecode",
-              "sitename",
-              "siteidname",
-              "btsid",
-            ].includes(nk) &&
-            normalizeSiteId(value) === selectedId
-          ) {
-            return true;
-          }
-        }
-        return false;
-      }) ||
-      rows.find((r) =>
-        Object.values(r).some((value) => normalizeSiteId(value) === selectedId)
-      );
-
-    const entries = row ? Object.entries(row) : [];
-
-    const monthTokens = [
-      "oct26",
-      "october26",
-      "oct2026",
-      "october2026",
-      "2026oct",
-      "2026october",
-    ];
-
-    const isOctoberHeader = (header: string) =>
-      monthTokens.some((token) => header.includes(token));
-
-    const is2GHeader = (header: string) =>
-      header === "tch" ||
-      header.includes("tch") ||
-      header.includes("2g") ||
-      header.includes("gsm");
-
-    const is3GHeader = (header: string) =>
-      (
-        header.includes("cellu") ||
-        header.includes("ucell") ||
-        header.includes("3g") ||
-        header.includes("umts") ||
-        header.includes("wcdma")
-      ) &&
-      !header.includes("celleu") &&
-      !header.includes("eucell");
-
-    const is4GHeader = (header: string) =>
-      header.includes("celleu") ||
-      header.includes("eucell") ||
-      header.includes("4g") ||
-      header.includes("lte");
-
-    const findValue = (
-      matcher: (header: string) => boolean,
-      octoberOnly: boolean
-    ) => {
-      for (const [key, value] of entries) {
-        const nk = normalizeHeader(key);
-        if (octoberOnly && !isOctoberHeader(nk)) continue;
-        if (!matcher(nk)) continue;
-
-        const parsed = parseTechValue(value);
-        if (parsed > 0) return parsed;
-      }
-      return 0;
-    };
-
-    // 1) Prefer explicitly month-labelled October columns.
-    // 2) Then use generic technology columns in October Sheet1.
-    let g2 =
-      findValue(is2GHeader, true) ||
-      findValue(is2GHeader, false) ||
-      Number(selectedSite.ca2G || 0);
-
-    let g3 =
-      findValue(is3GHeader, true) ||
-      findValue(is3GHeader, false) ||
-      Number(selectedSite.ca3G || 0);
-
-    let g4 =
-      findValue(is4GHeader, true) ||
-      findValue(is4GHeader, false) ||
-      Number(selectedSite.ca4G || 0);
-
-    /*
-     * Final fallback for Sheet1 layouts where technology headers are altered
-     * by the Google Sheets parser. TCH, Cell_U and Cell_EU are expected as
-     * neighbouring technology fields. Starting from the detected TCH column,
-     * collect the next two valid percentage-like values (0 < value <= 100).
-     */
-    if (row && g2 > 0 && (g3 <= 0 || g4 <= 0)) {
-      const tchIndex = entries.findIndex(([key]) =>
-        is2GHeader(normalizeHeader(key))
-      );
-
-      if (tchIndex >= 0) {
-        const followingValues: number[] = [];
-
-        for (
-          let i = tchIndex + 1;
-          i < entries.length && i <= tchIndex + 8;
-          i++
-        ) {
-          const [key, rawValue] = entries[i];
-          const nk = normalizeHeader(key);
-
-          // Do not use obvious metadata/date/load-shedding fields.
-          if (
-            nk.includes("site") ||
-            nk.includes("grid") ||
-            nk.includes("region") ||
-            nk.includes("category") ||
-            nk.includes("revenue") ||
-            nk.includes("owner") ||
-            nk.includes("gtl") ||
-            nk.includes("cluster") ||
-            nk.includes("date") ||
-            nk.includes("ls") ||
-            nk.includes("loadshedding")
-          ) {
-            continue;
-          }
-
-          const value = parseTechValue(rawValue);
-          if (value > 0 && value <= 100) {
-            followingValues.push(value);
-          }
-
-          if (followingValues.length >= 2) break;
-        }
-
-        if (g3 <= 0 && followingValues.length >= 1) {
-          g3 = followingValues[0];
-        }
-
-        if (g4 <= 0 && followingValues.length >= 2) {
-          g4 = followingValues[1];
-        }
-      }
-    }
-
-    const makeGap = (
-      aLabel: string,
-      a: number,
-      bLabel: string,
-      b: number
-    ) => {
-      if (!(a > 0) || !(b > 0)) {
-        return {
-          pair: `${aLabel}–${bLabel}`,
-          gap: 0,
-          lower: "—",
-          available: false,
-        };
-      }
-
-      return {
-        pair: `${aLabel}–${bLabel}`,
-        gap: Math.abs(a - b),
-        lower: a === b ? "Equal" : a < b ? aLabel : bLabel,
-        available: true,
-      };
-    };
-
-    return {
-      month: "Oct'26",
-      g2,
-      g3,
-      g4,
-      gaps: [
-        makeGap("2G", g2, "3G", g3),
-        makeGap("2G", g2, "4G", g4),
-        makeGap("3G", g3, "4G", g4),
-      ],
-    };
-  }, [selectedSite, rawData]);
+  const [techRow,setTechRow]=useState<Record<string,unknown>|null>(null);
+  const [techError,setTechError]=useState("");
+  useEffect(()=>{let cancelled=false;setTechRow(null);setTechError("");if(!selectedSite)return;const id=String(selectedSite.siteName).trim();const table=selectedMonth==="november"?"ca_nov_technology_mtd":selectedMonth==="december"?"ca_dec_technology_mtd":"avb_c1_c6_month_fast";const filter="&site_id=eq."+encodeURIComponent(id)+(table==="avb_c1_c6_month_fast"?"&month_start=eq.2026-10-01":"");cellAvbGet(table,"tch_pct,utran_pct,eutran_pct",filter+"&limit=1").then(rows=>{if(!cancelled)setTechRow(rows[0]||null);}).catch(e=>{if(!cancelled)setTechError(String(e));});return()=>{cancelled=true;};},[selectedSite?.siteName,selectedMonth]);
+  const technologyWiseAvb=useMemo(()=>{if(!selectedSite)return null;const val=(k:string)=>{const v=techRow?.[k];return v==null||v===""?NaN:Number(v);};const g2=val("tch_pct"),g3=val("utran_pct"),g4=val("eutran_pct");const makeGap=(aLabel:string,a:number,bLabel:string,b:number)=>({pair:aLabel+"–"+bLabel,gap:Math.abs(a-b),lower:!Number.isFinite(a)||!Number.isFinite(b)?"—":a===b?"Equal":a<b?aLabel:bLabel,available:Number.isFinite(a)&&Number.isFinite(b)});return {month:selectedMonth==="november"?"Nov'26":selectedMonth==="december"?"Dec'26":"Oct'26",g2,g3,g4,gaps:[makeGap("2G",g2,"3G",g3),makeGap("2G",g2,"4G",g4),makeGap("3G",g3,"4G",g4)]};},[selectedSite,techRow,selectedMonth]);
 
   function TechnologyWiseSection({ data }: { data: NonNullable<typeof technologyWiseAvb> }) {
     const techCards = [
@@ -3964,7 +3747,7 @@ function SiteQuery({ sites, historyData = null, rawData = null }: { sites: SiteD
         <div className="flex items-start justify-between gap-3 flex-wrap mb-4">
           <div>
             <h3 className="text-white font-semibold text-sm">Technology-wise Cell AVB — {data.month}</h3>
-            <p className="text-xs text-slate-500 mt-1">Source: Supabase October CA · TCH = 2G · Utran = 3G · Eutran = 4G</p>
+            <p className="text-xs text-slate-500 mt-1">{techError ? "Technology source unavailable: "+techError : "Source: Supabase monthly technology CA · TCH = 2G · Utran = 3G · Eutran = 4G"}</p>
           </div>
           <span className="text-[10px] px-2 py-1 rounded bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">Telco Diagnostic View</span>
         </div>
@@ -3976,8 +3759,8 @@ function SiteQuery({ sites, historyData = null, rawData = null }: { sites: SiteD
                 <span className="text-xs text-slate-400 font-medium">{item.tech} Cell AVB</span>
                 <span className="text-[10px] text-slate-500">{item.source}</span>
               </div>
-              <div className={`text-2xl font-bold ${item.value > 0 ? item.value >= 95 ? "text-emerald-400" : "text-red-400" : "text-slate-600"}`}>
-                {item.value > 0 ? `${item.value.toFixed(2)}%` : "—"}
+              <div className={`text-2xl font-bold ${Number.isFinite(item.value) ? item.value >= 95 ? "text-emerald-400" : "text-red-400" : "text-slate-600"}`}>
+                {Number.isFinite(item.value) ? `${item.value.toFixed(2)}%` : "—"}
               </div>
             </div>
           ))}
@@ -4668,20 +4451,7 @@ function SiteQuery({ sites, historyData = null, rawData = null }: { sites: SiteD
               </div>)}
             </div>
             {liveSiteDailyError && <p className="mb-2 text-xs text-amber-700">Live Supabase history unavailable: {liveSiteDailyError}. Showing available local data.</p>}\n            <p className="mb-3 text-xs text-slate-500">Missing LS readings are N/A, not 0 h. Green: CA (%) · Purple: Load Shedding (hours) · Dashed: 98% CA target</p>
-            {chartData.length ? <div className="h-[390px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={chartData} margin={{ top: 24, right: 18, bottom: 18, left: 0 }}>
-                  <CartesianGrid stroke="#e2e8f0" strokeDasharray="4 4" />
-                  <XAxis dataKey="date" tick={{ fill: "#64748b", fontSize: 10 }} minTickGap={18} />
-                  <YAxis yAxisId="ca" domain={[90, 100]} tick={{ fill: "#64748b" }} tickFormatter={(v: number) => `${v}%`} />
-                  <YAxis yAxisId="ls" orientation="right" domain={[0, (max: number) => Math.max(6, Math.ceil(max))]} tick={{ fill: "#64748b" }} tickFormatter={(v: number) => `${v}h`} />
-                  <Tooltip contentStyle={{ background: "white", color: "#0f172a", border: "1px solid #cbd5e1" }} formatter={(v: any, name: any) => [v === null || v === undefined ? "N/A" : `${Number(v).toFixed(name === "Load Shedding" ? 2 : 2)}${name === "Load Shedding" ? " h" : "%"}`, name]} />
-                  <Legend />
-                  <Line yAxisId="ca" type="linear" dataKey="target" name="98% Target" stroke="#ea580c" strokeDasharray="6 4" strokeWidth={1.5} dot={false} isAnimationActive={false} />
-                  <Line yAxisId="ca" type="linear" dataKey="ca" name="Cell AVB" stroke="#059669" strokeWidth={3} connectNulls={false} isAnimationActive={false} dot={{ r: 3 }} label={{ position: "top", fontSize: 9, fill: "#059669", formatter: (v: any) => v == null ? "" : `${Number(v).toFixed(1)}%` }} />
-                  <Line yAxisId="ls" type="monotone" dataKey="ls" name="Load Shedding" stroke="#ad42a1" strokeWidth={3} connectNulls={false} isAnimationActive={false} dot={{ r: 3 }} label={{ position: "top", fontSize: 9, fill: "#ad42a1", formatter: (v: any) => v == null ? "" : `${Number(v).toFixed(1)}h` }} />
-                </ComposedChart>
-              </ResponsiveContainer>
+            {chartData.length ? <div className="w-full overflow-x-auto rounded-lg border border-slate-200"><table className="w-full text-xs whitespace-nowrap"><thead><tr><th className="sticky left-0 bg-slate-100 p-2 text-left">Metric</th>{chartData.map(d=><th key={d.date} className="bg-slate-100 p-2">{d.date.slice(5)}</th>)}</tr></thead><tbody><tr><th className="sticky left-0 bg-white p-2 text-left">Cell AVB %</th>{chartData.map(d=><td key={d.date} className={"p-2 text-center font-semibold border "+(d.ca==null?"bg-slate-100 text-slate-500":d.ca>=98?"bg-emerald-100 text-emerald-800":"bg-red-100 text-red-800")}>{d.ca==null?"N/A":d.ca.toFixed(2)}</td>)}</tr><tr><th className="sticky left-0 bg-white p-2 text-left">LS (hours)</th>{chartData.map(d=><td key={d.date} className="p-2 text-center border bg-fuchsia-50 text-fuchsia-800">{d.ls==null?"N/A":d.ls.toFixed(2)}</td>)}</tr></tbody></table>
             </div> : <div className="p-12 text-center text-slate-500">No daily CA or LS data found for this site in the local cache. No cached records are available for this site.</div>}
           </div>
           {technologyWiseAvb && <TechnologyWiseSection data={technologyWiseAvb} />}
@@ -8614,7 +8384,7 @@ export default function App() {
                 {activeTab === "dg" && <CategoryPage sites={sites} title="DG Sites (Diesel Generator Backup)" description={`${dgRows.length} sites with diesel generators`} threshold={98.5} filterFn={(s) => hasDG(s)} lastUpdatedDate={monthLastUpdated} lastColumnIndex={monthLastColumnIndex} />}
                 {activeTab === "li-ion" && <CategoryPage sites={sites} title="Li-ion Battery Backup Sites" description={`${liIonRows.length} sites with Li-ion batteries installed`} threshold={98} filterFn={(s) => hasLiIon(s)} lastUpdatedDate={monthLastUpdated} lastColumnIndex={monthLastColumnIndex} />}
                 {activeTab === "agm" && <CategoryPage sites={sites} title="AGM Battery Backup Sites" description={`${agmRows.length} sites with AGM battery banks`} threshold={95} filterFn={(s) => hasAGM(s)} lastUpdatedDate={monthLastUpdated} lastColumnIndex={monthLastColumnIndex} />}
-                {activeTab === "query" && <SiteQueryMasterMenu onImported={()=>{cellAvbSummaryPromises.clear();cellAvbTrendPromises.clear();if(selectedMonth!==null) void loadMonthData(selectedMonth,"query");}}><SiteQuery sites={sites} rawData={monthData} historyData={(selectedMonth === "september" || selectedMonth === "october" || selectedMonth === "november") ? monthCellAvbHistory : null} /></SiteQueryMasterMenu>}
+                {activeTab === "query" && <SiteQueryMasterMenu onImported={()=>{cellAvbSummaryPromises.clear();cellAvbTrendPromises.clear();if(selectedMonth!==null) void loadMonthData(selectedMonth,"query");}}><SiteQuery sites={sites} selectedMonth={selectedMonth ?? "december"} rawData={monthData} historyData={(selectedMonth === "september" || selectedMonth === "october" || selectedMonth === "november") ? monthCellAvbHistory : null} /></SiteQueryMasterMenu>}
             </div>
           </ErrorBoundary>
           <footer className="text-center text-xs text-slate-600 py-4">
