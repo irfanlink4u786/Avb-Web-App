@@ -3,6 +3,7 @@ import "./enterprise-polish.css";
 const CrucialBelowBase = React.lazy(() => import("./CrucialBelowBase"));
 const SSLUpgradeMonitor = React.lazy(() => import("./SSLUpgradeMonitor"));
 const FuelDashboard = React.lazy(() => import("./FuelDashboard"));
+const CPPhaseAnalysis = React.lazy(() => import("./CPPhaseAnalysis"));
 const CellAvbPowerModules = React.lazy(() => import("./CellAvbPowerModules"));
 import React, { useState, useEffect, useMemo, Fragment, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -1544,7 +1545,7 @@ const NAV_ITEMS = [
 
 type Month = "july" | "august" | "september" | "october" | "november" | "december";
 type AppState = "loading" | "dashboard" | "error";
-type ViewMode = "crucial" | "home" | "month" | "prepost" | "fuel" | "electricity" | "battery" | "rms" | "wsd-recent";
+type ViewMode = "cp-phase" | "crucial" | "home" | "month" | "prepost" | "fuel" | "electricity" | "battery" | "rms" | "wsd-recent";
 type PrePostSubView = "analysis" | "query";
 
 // ============================================================
@@ -8352,6 +8353,9 @@ export default function App() {
               <span className="absolute inset-0 bg-gradient-to-r from-green-400/20 to-emerald-400/20 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
               <div className="relative text-center"><Fuel className="mx-auto mb-2 h-7 w-7 text-green-300"/><span className="block text-xl sm:text-2xl font-extrabold tracking-tight text-white">Fuel</span><span className="text-slate-200 text-sm">2025 vs 2026 · Saving & Control</span></div>
             </motion.button>
+            <motion.button whileHover={{scale:1.03}} onClick={()=>setViewMode("cp-phase")} className="group relative w-full min-h-[142px] px-6 py-7 rounded-2xl bg-gradient-to-br from-orange-500/30 to-red-700/25 border border-orange-400/40 shadow-xl backdrop-blur-sm">
+              <div className="text-center"><span className="block text-2xl text-yellow-300">⚡</span><span className="block text-xl sm:text-2xl font-extrabold text-white">CP Phase Analysis</span><span className="text-orange-100 text-sm">Self Sites · Freeze & New Cases</span></div>
+            </motion.button>
 
 
 
@@ -8367,6 +8371,7 @@ export default function App() {
     );
   }
 
+  if (viewMode === "cp-phase") return <div className="min-h-screen bg-slate-50 p-6"><button onClick={goHome} className="rounded-xl bg-slate-900 px-5 py-3 text-white">← Home</button><React.Suspense fallback={<p>Loading CP Phase Analysis…</p>}><CPPhaseAnalysis /></React.Suspense></div>;
   // Standalone Power Resilience modules: outside the monthly Cell AVB navigation.
   if (viewMode === "crucial") return <React.Suspense fallback={<p>Loading Crucial Below Base…</p>}><CrucialBelowBase onBack={() => setViewMode("home")} /></React.Suspense>;
   if (viewMode === "battery" || viewMode === "rms" || viewMode === "wsd-recent") {
