@@ -4455,7 +4455,7 @@ function SiteQuery({ sites, historyData = null, rawData = null, selectedMonth = 
             <p className="mb-3 text-xs text-slate-500">December 2026 · Latest date first · CA (%) and LS (hours) · Missing readings are not zero</p>
             {decemberTrend.length ? <div className="h-[440px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={decemberTrend} margin={{ top: 48, right: 28, bottom: 18, left: 12 }}>
+                <ComposedChart data={decemberTrend} margin={{ top: 48, right: 28, bottom: 45, left: 12 }}>
                   <CartesianGrid stroke="#e2e8f0" strokeDasharray="4 4" />
                   <XAxis dataKey="date" interval={0} tick={{ fill: "#475569", fontSize: 10 }} tickFormatter={(v: string) => v.slice(8,10)+"-Dec"} />
                   <YAxis yAxisId="ca" domain={[90, 100]} tick={{ fill: "#64748b" }} tickFormatter={(v: number) => `${v}%`} />
@@ -4464,7 +4464,7 @@ function SiteQuery({ sites, historyData = null, rawData = null, selectedMonth = 
                   <Legend />
                   <Line yAxisId="ca" type="linear" dataKey="target" name="98% Target" stroke="#ea580c" strokeDasharray="6 4" strokeWidth={1.5} dot={false} isAnimationActive={false} />
                   <Line yAxisId="ca" type="monotone" dataKey="ca" name="Cell AVB" stroke="#059669" strokeWidth={3} connectNulls={false} isAnimationActive={false} dot={{ r: 3 }} label={{position:"top", angle:-90, offset:22, fontSize:10, fill:"#047857", formatter:(v: number)=>v==null?"":v.toFixed(2)+"%"}} />
-                  <Line yAxisId="ls" type="monotone" dataKey="ls" name="Load Shedding" stroke="#ad42a1" strokeWidth={3} connectNulls={false} isAnimationActive={false} dot={{ r: 3 }}  />
+                  <Line yAxisId="ls" type="monotone" dataKey="ls" name="Load Shedding" stroke="#ad42a1" strokeWidth={3} connectNulls={false} isAnimationActive={false} dot={{ r: 3 }} label={{position:"bottom", angle:-90, offset:20, fontSize:10, fill:"#9333ea", formatter:(v: number)=>v==null?"":v.toFixed(2)+"h"}} />
                 </ComposedChart>
               </ResponsiveContainer>
             </div> : <div className="p-12 text-center text-slate-500">No December CA or LS readings available for this site.</div>}
