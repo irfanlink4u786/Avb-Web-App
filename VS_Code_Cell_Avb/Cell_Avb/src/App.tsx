@@ -4463,8 +4463,8 @@ function SiteQuery({ sites, historyData = null, rawData = null, selectedMonth = 
                   <Tooltip contentStyle={{ background: "white", color: "#0f172a", border: "1px solid #cbd5e1" }} formatter={(v: any, name: any) => [v === null || v === undefined ? "N/A" : `${Number(v).toFixed(name === "Load Shedding" ? 2 : 2)}${name === "Load Shedding" ? " h" : "%"}`, name]} />
                   <Legend />
                   <Line yAxisId="ca" type="linear" dataKey="target" name="98% Target" stroke="#ea580c" strokeDasharray="6 4" strokeWidth={1.5} dot={false} isAnimationActive={false} />
-                  <Line yAxisId="ca" type="monotone" dataKey="ca" name="Cell AVB" stroke="#059669" strokeWidth={3} connectNulls={false} isAnimationActive={false} dot={{ r: 3 }} label={{position:"top", angle:-90, offset:22, fontSize:10, fill:"#047857", formatter:(v: number)=>v==null?"":v.toFixed(2)+"%"}} />
-                  <Line yAxisId="ls" type="monotone" dataKey="ls" name="Load Shedding" stroke="#ad42a1" strokeWidth={3} connectNulls={false} isAnimationActive={false} dot={{ r: 3 }} label={{position:"bottom", angle:-90, offset:20, fontSize:10, fill:"#9333ea", formatter:(v: number)=>v==null?"":v.toFixed(2)+"h"}} />
+                  <Line yAxisId="ca" type="monotone" dataKey="ca" name="Cell AVB" stroke="#059669" strokeWidth={3} connectNulls={false} isAnimationActive={false} dot={{ r: 3 }} label={{position:"top", angle:-90, offset:22, fontSize:10, fill:"#047857", formatter:(v: unknown)=>v==null||!Number.isFinite(Number(v))?"":Number(v).toFixed(2)+"%"}} />
+                  <Line yAxisId="ls" type="monotone" dataKey="ls" name="Load Shedding" stroke="#ad42a1" strokeWidth={3} connectNulls={false} isAnimationActive={false} dot={{ r: 3 }} label={{position:"bottom", angle:-90, offset:20, fontSize:10, fill:"#9333ea", formatter:(v: unknown)=>v==null||!Number.isFinite(Number(v))?"":Number(v).toFixed(2)+"h"}} />
                 </ComposedChart>
               </ResponsiveContainer>
             </div> : <div className="p-12 text-center text-slate-500">No December CA or LS readings available for this site.</div>}
