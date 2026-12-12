@@ -61,6 +61,32 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   return send();
 };
 
+// Detect a new production bundle without requiring a hard refresh.
+const initialBundle = Array.from(document.querySelectorAll<HTMLScriptElement>('script[type="module"][src]')).map(s=>new URL(s.src).pathname).sort().join("|");
+let checkingBuild=false;
+let updatePending=false;
+async function checkProductionBuild(){
+  if(!import.meta.env.PROD || !initialBundle || checkingBuild || updatePending || document.visibilityState!=="visible")return;
+  checkingBuild=true;
+  try {
+    const response=await nativeFetch(location.origin+"/?__buildcheck="+Date.now(),{cache:"no-store",signal:AbortSignal.timeout(10000)});
+    if(!response.ok)return;
+    const doc=new DOMParser().parseFromString(await response.text(),"text/html");
+    const next=Array.from(doc.querySelectorAll<HTMLScriptElement>('script[type="module"][src]')).map(s=>new URL(s.getAttribute("src")!,location.origin).pathname).sort().join("|");
+    if(next && next!==initialBundle){
+      updatePending=true;
+      const notice=document.createElement("div");
+      notice.style.cssText="position:fixed;bottom:16px;right:16px;z-index:99999;background:#064e3b;color:white;padding:12px;border-radius:8px;font:600 13px system-ui;box-shadow:0 4px 16px #0003";
+      notice.textContent="New app version available. ";
+      const button=document.createElement("button");button.textContent="Update now";button.style.cssText="background:white;color:#064e3b;padding:6px 10px;border-radius:4px;margin-left:8px";button.onclick=()=>location.reload();notice.append(button);document.body.append(notice);
+    }
+  }catch{/* keep current application usable during network errors */}finally{checkingBuild=false;}
+}
+window.setInterval(checkProductionBuild,60000);
+window.addEventListener("focus",checkProductionBuild);
+document.addEventListener("visibilitychange",checkProductionBuild);
+void checkProductionBuild();
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
